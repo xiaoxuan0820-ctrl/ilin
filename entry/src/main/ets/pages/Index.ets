@@ -292,6 +292,21 @@ struct Index {
     }, 30);
   }
 
+  streakDays(): number {
+    let started = false;
+    let n = 0;
+    for (let k = 0; k < 18; k++) {
+      let ds = this.dayStr(18 - k);
+      let found = false;
+      for (let i = 0; i < this.tasks.length; i++) {
+        if (this.tasks[i].status === 'done' && this.tasks[i].due === ds) { found = true; }
+      }
+      if (found) { started = true; n++; }
+      else if (started) { break; }
+    }
+    return n;
+  }
+
   balance(): number {
     let n = 0;
     for (let i = 0; i < this.tasks.length; i++) {
@@ -629,6 +644,12 @@ struct Index {
           .fontSize(20).fontWeight(FontWeight.Medium).fontColor('#1C2437')
         Text(String(this.scoped().length)).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
           .backgroundColor('#4A8CFF').padding({ left: 7, right: 7, top: 3, bottom: 3 }).borderRadius(8).margin({ left: 8 })
+        Blank()
+        if (this.streakDays() > 0) {
+          Text('🔥 连续 ' + String(this.streakDays()) + ' 天').fontSize(11).fontWeight(FontWeight.Medium)
+            .fontColor('#FF7A59').backgroundColor('#FFEDE6')
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+        }
       }
       .width('100%').alignItems(VerticalAlign.Center).margin({ top: 18, bottom: 12 })
 
@@ -934,6 +955,11 @@ struct Index {
         Column() {
           Text(String(this.countOf('review'))).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437')
           Text('待验收').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .layoutWeight(1)
+        Column() {
+          Text(String(this.streakDays())).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#FF7A59')
+          Text('连胜天数').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
         }
         .layoutWeight(1)
       }
