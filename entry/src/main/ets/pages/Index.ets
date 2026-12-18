@@ -668,7 +668,12 @@ struct Index {
             })
         }
         if (this.role === 'child' && this.cur().status === 'active') {
-          Text('下一步：完成并提交照片凭证（即将接入）').fontSize(13).fontColor('#2F6BE0').margin({ top: 18 })
+          Button('拍照提交凭证').width('100%').height(48).borderRadius(14)
+            .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
+            .onClick(() => {
+              this.patchStatus(this.currentId, 'active', 'review');
+              promptAction.showToast({ message: '已提交照片凭证，等待家长验收' });
+            })
         }
         if (this.role !== 'child' && this.cur().status === 'review') {
           Button('通过并记账').width('100%').height(48).borderRadius(14)
