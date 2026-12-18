@@ -181,7 +181,7 @@ struct Index {
         if (this.tasks[i].status === 'open') { return '#4A8CFF'; }
         if (this.tasks[i].status === 'active') { return '#F5A623'; }
         if (this.tasks[i].status === 'review') { return '#2FA36B'; }
-        return '#B9C3D6';
+        return '#FF7A59';
       }
     }
     return '';
@@ -210,6 +210,32 @@ struct Index {
 
   shadowMain(): string {
     return this.role === 'child' ? '#332F6BE0' : '#262F6BE0';
+  }
+
+  stateColor(s: string): string {
+    if (s === 'active') { return '#E8912D'; }
+    if (s === 'review') { return '#2FA36B'; }
+    if (s === 'done') { return '#FF7A59'; }
+    return '#2F6BE0';
+  }
+
+  stateSoft(s: string): string {
+    if (s === 'active') { return '#FFF1DC'; }
+    if (s === 'review') { return '#E6F6EE'; }
+    if (s === 'done') { return '#FFEDE6'; }
+    return '#EAF1FF';
+  }
+
+  shortTitle(t: string): string {
+    if (t.length > 6) { return t.substring(0, 6); }
+    return t;
+  }
+
+  taskPct(s: string): number {
+    if (s === 'active') { return 50; }
+    if (s === 'review') { return 80; }
+    if (s === 'done') { return 100; }
+    return 0;
   }
 
   balance(): number {
@@ -275,7 +301,7 @@ struct Index {
   }
 
   recColor(i: number): string {
-    if (this.records()[i].status === 'done') { return '#1F9D63'; }
+    if (this.records()[i].status === 'done') { return '#FF7A59'; }
     return '#8E97AD';
   }
 
@@ -452,38 +478,59 @@ struct Index {
 
   @Builder
   gridCard(idx: number) {
-    Column() {
-      Row() {
-        Stack() {
-          Image(this.catIcon(this.restVisible()[idx].category)).width(20).height(20)
+    if (this.role === 'child') {
+      Column() {
+        Progress({ value: this.taskPct(this.restVisible()[idx].status), total: 100, type: ProgressType.Ring })
+          .width(56).height(56)
+          .color(this.stateColor(this.restVisible()[idx].status))
+          .style({ strokeWidth: 6 })
+        Text(this.shortTitle(this.restVisible()[idx].title)).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 10 })
+        Text(this.money(this.restVisible()[idx].cents)).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1C2437').margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Center)
+      .width('47%')
+      .padding(16)
+      .margin({ bottom: 14 })
+      .borderRadius(this.cardRadius())
+      .backgroundColor('#FFFFFF')
+      .shadow({ radius: 20, color: this.shadowMain(), offsetY: 10 })
+      .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
+    } else {
+      Column() {
+        Row() {
+          Stack() {
+            Image(this.catIcon(this.restVisible()[idx].category)).width(20).height(20)
+          }
+          .width(42).height(42).borderRadius(21).backgroundColor('#EAF1FF')
+
+          Blank()
+
+          Text(this.restVisible()[idx].required ? '需照片' : '照片可选').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#8E97AD')
         }
-        .width(42).height(42).borderRadius(21).backgroundColor('#EAF1FF')
+        .width('100%').alignItems(VerticalAlign.Center)
 
-        Blank()
+        Text(this.restVisible()[idx].title).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 12, bottom: 2 })
+        Text(this.byName(this.restVisible()[idx].by) + ' · ' + this.restVisible()[idx].category).fontSize(12).fontColor('#8E97AD')
 
-        Text(this.restVisible()[idx].required ? '需照片' : '照片可选').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#8E97AD')
+        Row() {
+          Text(this.money(this.restVisible()[idx].cents)).fontSize(18).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+          Blank()
+          Text(this.stateText(this.restVisible()[idx].status)).fontSize(11)
+            .fontColor(this.stateColor(this.restVisible()[idx].status))
+            .backgroundColor(this.stateSoft(this.restVisible()[idx].status))
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+        }
+        .width('100%').margin({ top: 14 }).alignItems(VerticalAlign.Center)
       }
-      .width('100%').alignItems(VerticalAlign.Center)
-
-      Text(this.restVisible()[idx].title).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 12, bottom: 2 })
-      Text(this.byName(this.restVisible()[idx].by) + ' · ' + this.restVisible()[idx].category).fontSize(12).fontColor('#8E97AD')
-
-      Row() {
-        Text(this.money(this.restVisible()[idx].cents)).fontSize(18).fontWeight(FontWeight.Medium).fontColor('#1C2437')
-        Blank()
-        Text(this.stateText(this.restVisible()[idx].status)).fontSize(11).fontColor('#6B7690').backgroundColor('#F0F4FB')
-          .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
-      }
-      .width('100%').margin({ top: 14 }).alignItems(VerticalAlign.Center)
+      .alignItems(HorizontalAlign.Start)
+      .width('47%')
+      .padding(16)
+      .margin({ bottom: 14 })
+      .borderRadius(this.cardRadius())
+      .backgroundColor('#FFFFFF')
+      .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
+      .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
     }
-    .alignItems(HorizontalAlign.Start)
-    .width('47%')
-    .padding(16)
-    .margin({ bottom: 14 })
-    .borderRadius(24)
-    .backgroundColor('#FFFFFF')
-    .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
-    .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
   }
 
   emptyText(): string {
@@ -738,13 +785,18 @@ struct Index {
       Row() {
         Text(this.wishes[i].title).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437')
         Blank()
+        if (this.wishPct(i) >= 100) {
+          Text('已达成').fontSize(11).fontColor('#FF7A59').backgroundColor('#FFEDE6')
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99).margin({ right: 8 })
+        }
         Text(this.money(this.wishes[i].target)).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437')
       }
       .width('100%').alignItems(VerticalAlign.Center)
 
       Stack({ alignContent: Alignment.Start }) {
         Text('').width('100%').height(10).borderRadius(5).backgroundColor('#EEF2FA')
-        Text('').width(String(this.wishPct(i)) + '%').height(10).borderRadius(5).backgroundColor('#2F6BE0')
+        Text('').width(String(this.wishPct(i)) + '%').height(10).borderRadius(5)
+          .backgroundColor(this.wishPct(i) >= 100 ? '#FF7A59' : '#2F6BE0')
       }
       .width('100%').height(10).margin({ top: 12 })
 
