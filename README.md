@@ -42,6 +42,8 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v9 / iter5 | 「拍照提交凭证」按钮（孩子端进行中任务）：active→review，打通 领取→提交→验收→入账 全闭环；清除「即将接入」占位 |
 | v10 / iter6 | 验收后卡片点亮（3px 珊瑚描边 1.8s）+ 进奖励页余额数字滚动 + 入账横幅呼吸缩放 |
 | v11 / iter7 | 连胜天数 streakDays()：首页「🔥 连续 N 天」胶囊 + 家庭页统计第 4 列「连胜天数」 |
+| v12 / iter8 | 轻触感 vibrator：VIBRATE 权限 + haptic() 15ms，领取/提交/验收/切身份时触发 |
+| v13 / iter9 | Preferences 持久化（ilin_store）：任务/角色/选中日保存与恢复 |
 
 ## 设计依据
 
