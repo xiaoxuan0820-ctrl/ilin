@@ -40,6 +40,8 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v7 / iter3 | 通过并记账按钮呼吸动画 + 入账成功横幅（珊瑚色）+ 儿童锁（长按 1.5 秒）+ 筛选胶囊 48vp 触控 + 长辈正文字号 17 |
 | v8 / iter4 | 权限徽标（孩子/长辈/妈妈）+ 孩子端问候 Bold + 详情状态色 + 详情角色权限提示 detailHint |
 | v9 / iter5 | 「拍照提交凭证」按钮（孩子端进行中任务）：active→review，打通 领取→提交→验收→入账 全闭环；清除「即将接入」占位 |
+| v10 / iter6 | 验收后卡片点亮（3px 珊瑚描边 1.8s）+ 进奖励页余额数字滚动 + 入账横幅呼吸缩放 |
+| v11 / iter7 | 连胜天数 streakDays()：首页「🔥 连续 N 天」胶囊 + 家庭页统计第 4 列「连胜天数」 |
 
 ## 设计依据
 
