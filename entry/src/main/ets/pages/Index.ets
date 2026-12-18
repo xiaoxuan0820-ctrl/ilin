@@ -45,6 +45,8 @@ struct Index {
   @State breath: boolean = false;
   @State parentUnlocked: boolean = false;
   @State justDoneId: string = '';
+  @State litId: string = '';
+  @State rollBalance: number = 0;
   private timerId: number = -1;
   @State wishes: Wish[] = [
     { id: 'w1', title: '冰淇淋一支', target: 500 },
@@ -274,6 +276,20 @@ struct Index {
     if (s === 'review') { return 80; }
     if (s === 'done') { return 100; }
     return 0;
+  }
+
+  startRoll(): void {
+    let target = this.balance();
+    this.rollBalance = 0;
+    let step = Math.max(1, Math.round(target / 20));
+    let timer = setInterval(() => {
+      if (this.rollBalance + step >= target) {
+        this.rollBalance = target;
+        clearInterval(timer);
+      } else {
+        this.rollBalance += step;
+      }
+    }, 30);
   }
 
   balance(): number {
@@ -513,6 +529,7 @@ struct Index {
     .alignItems(HorizontalAlign.Start)
     .padding(20)
     .borderRadius(this.cardRadius())
+    .border({ width: this.litId === this.firstVisible().id ? 3 : 0, color: '#FF7A59' })
     .linearGradient({ angle: 160, colors: [['#4E9BFF', 0.0], ['#2F73F5', 0.55], ['#2864E8', 1.0]] })
     .shadow({ radius: 30, color: '#523186F5', offsetY: 16 })
     .onClick(() => { this.currentId = this.firstVisible().id; this.view = 'detail'; })
@@ -534,6 +551,7 @@ struct Index {
       .padding(16)
       .margin({ bottom: 14 })
       .borderRadius(this.cardRadius())
+      .border({ width: this.litId === this.restVisible()[idx].id ? 3 : 0, color: '#FF7A59' })
       .backgroundColor('#FFFFFF')
       .shadow({ radius: 20, color: this.shadowMain(), offsetY: 10 })
       .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
@@ -569,6 +587,7 @@ struct Index {
       .padding(16)
       .margin({ bottom: 14 })
       .borderRadius(this.cardRadius())
+      .border({ width: this.litId === this.restVisible()[idx].id ? 3 : 0, color: '#FF7A59' })
       .backgroundColor('#FFFFFF')
       .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
       .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
@@ -597,6 +616,8 @@ struct Index {
         .width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).borderRadius(16)
         .backgroundColor('#FFEDE6').margin({ top: 10 })
         .alignItems(VerticalAlign.Center)
+        .scale({ x: this.breath ? 1.02 : 1, y: this.breath ? 1.02 : 1 })
+        .animation({ duration: 800, curve: Curve.EaseInOut })
         .onClick(() => { this.justDoneId = ''; })
       }
       Column() {
@@ -682,6 +703,8 @@ struct Index {
             .onClick(() => {
               this.patchStatus(this.currentId, 'review', 'done');
               this.justDoneId = this.currentId;
+              this.litId = this.currentId;
+              setTimeout(() => { this.litId = ''; }, 1800);
               promptAction.showToast({ message: '已验收，奖励已记账' });
             })
         }
@@ -778,7 +801,7 @@ struct Index {
 
       Column() {
         Text('当前余额').fontSize(13).fontColor('#DCE8FF')
-        Text(this.money(this.balance())).fontSize(44).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 4 })
+        Text(this.money(this.rollBalance)).fontSize(44).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 4 }).animation({ duration: 120, curve: Curve.Linear })
         Text('已完成 ' + String(this.doneCount()) + ' 件 · 累计 ' + this.money(this.balance())).fontSize(12).fontColor('#DCE8FF').margin({ top: 6 })
       }
       .width('100%').alignItems(HorizontalAlign.Start).padding(22).borderRadius(26).margin({ top: 14 })
@@ -968,7 +991,7 @@ struct Index {
     }
     .width(64).height(52).borderRadius(16).justifyContent(FlexAlign.Center)
     .backgroundColor(this.view === v ? '#E8F0FF' : '#00FFFFFF')
-    .onClick(() => { this.view = v; })
+    .onClick(() => { this.view = v; if (v === 'wallet') { this.startRoll(); } })
   }
 
   @Builder
