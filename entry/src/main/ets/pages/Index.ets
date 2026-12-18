@@ -41,6 +41,7 @@ struct Index {
     { id: 't6', by: 'grandma', title: '叠被子', category: '家务', rule: '起床后把被子叠整齐。', cents: 50, required: false, status: 'done', due: '2026-12-15' }
   ];
   @State selectedDay: number = 18;
+  @State reduceTransparency: boolean = false;
   @State wishes: Wish[] = [
     { id: 'w1', title: '冰淇淋一支', target: 500 },
     { id: 'w2', title: '新绘本一本', target: 2500 },
@@ -195,6 +196,22 @@ struct Index {
     return out;
   }
 
+  todayOpenTotal(): number {
+    let n = 0;
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].status === 'open' && this.tasks[i].due === '2026-12-18') { n += this.tasks[i].cents; }
+    }
+    return n;
+  }
+
+  cardRadius(): number {
+    return this.role === 'child' ? 28 : 22;
+  }
+
+  shadowMain(): string {
+    return this.role === 'child' ? '#332F6BE0' : '#262F6BE0';
+  }
+
   balance(): number {
     let n = 0;
     for (let i = 0; i < this.tasks.length; i++) {
@@ -296,7 +313,7 @@ struct Index {
           Image($r('app.media.ic_star')).width(20).height(20).fillColor('#1C2437')
         }
         .width(44).height(44).borderRadius(22).backgroundColor('#FFFFFF')
-        .shadow({ radius: 14, color: '#1F2F3E7A', offsetY: 6 })
+        .shadow({ radius: 14, color: '#262F6BE0', offsetY: 6 })
         .onClick(() => { this.view = 'wishes'; })
 
         Button() {
@@ -304,7 +321,7 @@ struct Index {
             .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#3158C8')
         }
         .width(44).height(44).borderRadius(22).backgroundColor('#DFE8FF')
-        .shadow({ radius: 14, color: '#1F2F3E7A', offsetY: 6 })
+        .shadow({ radius: 14, color: '#262F6BE0', offsetY: 6 })
         .onClick(() => { this.cycleRole(); })
       }
     }
@@ -321,8 +338,8 @@ struct Index {
         .width(34).height(34).borderRadius(11).backgroundColor('#FFF4DC')
 
         Column() {
-          Text(this.role === 'child' ? '可领取' : '待领取').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
-          Text(String(this.countOf('open'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+          Text(this.role === 'child' ? '可领取' : '待领取').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('open'))).fontSize(28).fontWeight(FontWeight.Bold).fontColor('#1C2437').margin({ top: 1 })
         }
         .alignItems(HorizontalAlign.Start)
       }
@@ -337,8 +354,8 @@ struct Index {
         .width(34).height(34).borderRadius(11).backgroundColor('#E7F1FF')
 
         Column() {
-          Text('进行中').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
-          Text(String(this.countOf('active'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+          Text('进行中').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('active'))).fontSize(28).fontWeight(FontWeight.Bold).fontColor('#1C2437').margin({ top: 1 })
         }
         .alignItems(HorizontalAlign.Start)
       }
@@ -353,8 +370,8 @@ struct Index {
         .width(34).height(34).borderRadius(11).backgroundColor('#E9F7EE')
 
         Column() {
-          Text('待验收').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
-          Text(String(this.countOf('review'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+          Text('待验收').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('review'))).fontSize(28).fontWeight(FontWeight.Bold).fontColor('#1C2437').margin({ top: 1 })
         }
         .alignItems(HorizontalAlign.Start)
       }
@@ -364,7 +381,7 @@ struct Index {
     .padding({ top: 14, bottom: 14, left: 4, right: 4 })
     .backgroundColor('#FFFFFF')
     .borderRadius(22)
-    .shadow({ radius: 24, color: '#142F3E7A', offsetY: 8 })
+    .shadow({ radius: 24, color: this.shadowMain(), offsetY: 8 })
   }
 
   @Builder
@@ -381,7 +398,7 @@ struct Index {
             .border({ width: 1.5, color: k === this.filter ? '#8FB4FF' : '#FFFFFF' })
             .height(44)
             .padding({ left: 14, right: 14 })
-            .shadow({ radius: 10, color: '#0F2F3E7A', offsetY: 4 })
+            .shadow({ radius: 10, color: '#1E2F6BE0', offsetY: 4 })
             .onClick(() => { this.filter = k; })
         }, (k: string) => k)
       }
@@ -407,9 +424,12 @@ struct Index {
       }
       .width('100%').alignItems(VerticalAlign.Center)
 
-      Text(this.firstVisible().title).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 12 })
-      Text(this.firstVisible().rule).fontSize(13).fontColor('#DCE8FF').maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 4 })
+      Text(this.role === 'child' ? '今天完成就能拿' : '今天还能赚').fontSize(12).fontColor('#DCE8FF').margin({ top: 12 })
+      Text(this.money(this.todayOpenTotal())).fontSize(46).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+
+      Text(this.firstVisible().title).fontSize(18).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 8 })
+      Text(this.firstVisible().rule).fontSize(12).fontColor('#DCE8FF').maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 2 })
 
       Row() {
         Text(this.money(this.firstVisible().cents)).fontSize(24).fontWeight(FontWeight.Medium).fontColor('#FFFFFF')
@@ -424,9 +444,9 @@ struct Index {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding(20)
-    .borderRadius(26)
+    .borderRadius(this.cardRadius())
     .linearGradient({ angle: 160, colors: [['#4E9BFF', 0.0], ['#2F73F5', 0.55], ['#2864E8', 1.0]] })
-    .shadow({ radius: 26, color: '#523186F5', offsetY: 14 })
+    .shadow({ radius: 30, color: '#523186F5', offsetY: 16 })
     .onClick(() => { this.currentId = this.firstVisible().id; this.view = 'detail'; })
   }
 
@@ -462,7 +482,7 @@ struct Index {
     .margin({ bottom: 14 })
     .borderRadius(24)
     .backgroundColor('#FFFFFF')
-    .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+    .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
     .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
   }
 
@@ -559,7 +579,7 @@ struct Index {
         }
       }
       .width('100%').alignItems(HorizontalAlign.Start).padding(20).borderRadius(24).backgroundColor('#FFFFFF')
-      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+      .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
   }
@@ -604,7 +624,7 @@ struct Index {
         .width('100%')
       }
       .width('100%').padding(14).borderRadius(24).backgroundColor('#FFFFFF').margin({ top: 14 })
-      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+      .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
 
       Text('12 月 ' + String(this.selectedDay) + ' 日').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 18, bottom: 10 })
       if (this.dayTasks().length > 0) {
@@ -638,7 +658,7 @@ struct Index {
     }
     .width('100%').padding(16).borderRadius(20).backgroundColor('#FFFFFF').margin({ bottom: 10 })
     .alignItems(VerticalAlign.Center)
-    .shadow({ radius: 16, color: '#142F3E7A', offsetY: 6 })
+    .shadow({ radius: 16, color: this.shadowMain(), offsetY: 6 })
     .onClick(() => { this.currentId = this.dayTasks()[i].id; this.view = 'detail'; })
   }
 
@@ -671,7 +691,7 @@ struct Index {
         }, (c: string) => c)
       }
       .width('100%').padding(18).borderRadius(22).backgroundColor('#FFFFFF').margin({ top: 8 })
-      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+      .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
 
       Text('收支记录').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 20, bottom: 4 })
       ForEach(this.records(), (t: Task, i: number) => {
@@ -733,7 +753,7 @@ struct Index {
     }
     .width('100%').alignItems(HorizontalAlign.Start).padding(18).borderRadius(22).backgroundColor('#FFFFFF')
     .margin({ top: 12 })
-    .shadow({ radius: 20, color: '#142F3E7A', offsetY: 8 })
+    .shadow({ radius: 20, color: this.shadowMain(), offsetY: 8 })
   }
 
   @Builder
@@ -760,7 +780,7 @@ struct Index {
         }
         .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 10 })
         .alignItems(VerticalAlign.Center)
-        .shadow({ radius: 18, color: '#142F3E7A', offsetY: 8 })
+        .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
         .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; })
       }, (m: Member) => m.key)
 
@@ -782,7 +802,21 @@ struct Index {
         .layoutWeight(1)
       }
       .width('100%').padding({ top: 16, bottom: 16 }).borderRadius(22).backgroundColor('#FFFFFF').margin({ top: 16 })
-      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+      .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
+
+      Row() {
+        Column() {
+          Text('减弱透明度').fontSize(14).fontColor('#1C2437')
+          Text('关闭毛玻璃，底栏改为纯色（无障碍）').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start).layoutWeight(1)
+        Toggle({ type: ToggleType.Switch, isOn: this.reduceTransparency })
+          .selectedColor('#2F6BE0')
+          .onChange((isOn: boolean) => { this.reduceTransparency = isOn; })
+      }
+      .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 12 })
+      .alignItems(VerticalAlign.Center)
+      .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
   }
@@ -817,9 +851,11 @@ struct Index {
       this.navItem('wallet', $r('app.media.ic_wallet'))
       this.navItem('family', $r('app.media.ic_family'))
     }
-    .width('90%').height(64).borderRadius(28).backgroundColor('#F7FFFFFF')
+    .width('90%').height(64).borderRadius(28)
+    .backgroundColor(this.reduceTransparency ? '#FFFFFF' : '#F7FFFFFF')
+    .border({ width: 1, color: this.reduceTransparency ? '#00FFFFFF' : '#59FFFFFF' })
     .justifyContent(FlexAlign.SpaceAround).alignItems(VerticalAlign.Center)
-    .shadow({ radius: 24, color: '#292F3E7A', offsetY: 10 })
+    .shadow({ radius: 24, color: '#3A2F6BE0', offsetY: 10 })
     .margin({ bottom: 16 })
   }
 
