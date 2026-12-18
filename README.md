@@ -45,6 +45,7 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v12 / iter8 | 轻触感 vibrator：VIBRATE 权限 + haptic() 15ms，领取/提交/验收/切身份时触发 |
 | v13 / iter9 | Preferences 持久化（ilin_store）：任务/角色/选中日保存与恢复 |
 | v14 / iter10 | 发布任务页：名称/验收标准/分类/金额/截止日/需照片 Toggle → publishTask() 新建 open 任务并持久化；首页「＋ 发布」入口（仅成人） |
+| v15 / iter11 | 许愿表单（名称 + 目标金额 ¥5/¥10/¥20/¥50 → addWish()）+ 心愿写入 Preferences（wishes_json），重启保留 |
 
 ## 设计依据
 
