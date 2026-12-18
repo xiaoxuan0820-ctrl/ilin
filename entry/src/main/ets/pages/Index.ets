@@ -56,6 +56,9 @@ struct Index {
   @State formCents: number = 300;
   @State formRequired: boolean = false;
   @State formDue: number = 19;
+  @State showWishForm: boolean = false;
+  @State wishTitle: string = '';
+  @State wishTarget: number = 1000;
   private timerId: number = -1;
   @State wishes: Wish[] = [
     { id: 'w1', title: '冰淇淋一支', target: 500 },
@@ -84,6 +87,11 @@ struct Index {
       if (r.length > 0) { this.role = r; }
       let d = await pref.get('selected_day', 18) as number;
       if (d > 0 && d < 32) { this.selectedDay = d; }
+      let wraw = await pref.get('wishes_json', '') as string;
+      if (wraw.length > 0) {
+        let warr = JSON.parse(wraw) as Wish[];
+        if (warr.length > 0) { this.wishes = warr; }
+      }
     } catch (e) {
     }
   }
@@ -95,6 +103,7 @@ struct Index {
         pref.put('tasks_json', JSON.stringify(this.tasks));
         pref.put('role', this.role);
         pref.put('selected_day', this.selectedDay);
+        pref.put('wishes_json', JSON.stringify(this.wishes));
         pref.flush();
       }).catch(() => {
       });
@@ -328,6 +337,24 @@ struct Index {
     if (s === 'review') { return 80; }
     if (s === 'done') { return 100; }
     return 0;
+  }
+
+  wishPresets(): number[] {
+    return [500, 1000, 2000, 5000];
+  }
+
+  addWish(): void {
+    if (this.wishTitle.length === 0) {
+      promptAction.showToast({ message: '请先填写心愿名称' });
+      return;
+    }
+    let w: Wish = { id: 'w' + String(Date.now()), title: this.wishTitle, target: this.wishTarget };
+    this.wishes = this.wishes.concat([w]);
+    this.wishTitle = '';
+    this.showWishForm = false;
+    this.haptic();
+    this.saveStore();
+    promptAction.showToast({ message: '已许愿：' + w.title });
   }
 
   amountPresets(): number[] {
@@ -1037,8 +1064,33 @@ struct Index {
         this.wishCard(i)
       }, (w: Wish) => w.id)
 
-      Button('＋ 许个心愿').width('100%').height(48).borderRadius(14).backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 16 })
-        .onClick(() => { promptAction.showToast({ message: '许愿功能即将上线' }); })
+      if (this.showWishForm) {
+        Column() {
+          TextInput({ placeholder: '想要什么心愿？（如：滑板车）', text: this.wishTitle })
+            .height(46).borderRadius(14).backgroundColor('#F5F8FE')
+            .onChange((v: string) => { this.wishTitle = v; })
+
+          Text('目标金额').fontSize(12).fontColor('#8E97AD').margin({ top: 12, bottom: 6 })
+          Row({ space: 8 }) {
+            ForEach(this.wishPresets(), (c: number) => {
+              Text(this.money(c)).fontSize(13).fontWeight(this.wishTarget === c ? FontWeight.Bold : FontWeight.Regular)
+                .fontColor(this.wishTarget === c ? '#FFFFFF' : '#1C2437')
+                .backgroundColor(this.wishTarget === c ? '#2F6BE0' : '#FFFFFF')
+                .padding({ left: 14, right: 14, top: 8, bottom: 8 }).borderRadius(99)
+                .onClick(() => { this.wishTarget = c; })
+            }, (c: number) => String(c))
+          }
+          .width('100%')
+
+          Button('添加心愿').width('100%').height(46).borderRadius(14).backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 14 })
+            .onClick(() => { this.addWish(); })
+        }
+        .width('100%').alignItems(HorizontalAlign.Start).padding(16).borderRadius(22).backgroundColor('#FFFFFF').margin({ top: 14 })
+        .shadow({ radius: 20, color: this.shadowMain(), offsetY: 8 })
+      }
+
+      Button(this.showWishForm ? '收起' : '＋ 许个心愿').width('100%').height(48).borderRadius(14).backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 16 })
+        .onClick(() => { this.showWishForm = !this.showWishForm; })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
   }
