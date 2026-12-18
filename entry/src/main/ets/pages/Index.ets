@@ -42,11 +42,30 @@ struct Index {
   ];
   @State selectedDay: number = 18;
   @State reduceTransparency: boolean = false;
+  @State breath: boolean = false;
+  @State parentUnlocked: boolean = false;
+  @State justDoneId: string = '';
+  private timerId: number = -1;
   @State wishes: Wish[] = [
     { id: 'w1', title: '冰淇淋一支', target: 500 },
     { id: 'w2', title: '新绘本一本', target: 2500 },
     { id: 'w3', title: '乐高小套装', target: 6000 }
   ];
+
+  aboutToAppear(): void {
+    this.timerId = setInterval(() => { this.breath = !this.breath; }, 900);
+  }
+
+  aboutToDisappear(): void {
+    clearInterval(this.timerId);
+  }
+
+  justDoneAmt(): number {
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].id === this.justDoneId) { return this.tasks[i].cents; }
+    }
+    return 0;
+  }
 
   roleName(r: string): string {
     if (r === 'grandma') { return '奶奶'; }
@@ -422,7 +441,7 @@ struct Index {
             .backgroundColor(k === this.filter ? '#F7FAFF' : '#FFFFFF')
             .borderRadius(16)
             .border({ width: 1.5, color: k === this.filter ? '#8FB4FF' : '#FFFFFF' })
-            .height(44)
+            .height(48)
             .padding({ left: 14, right: 14 })
             .shadow({ radius: 10, color: '#1E2F6BE0', offsetY: 4 })
             .onClick(() => { this.filter = k; })
@@ -546,6 +565,17 @@ struct Index {
     Column() {
       this.topBar()
       this.metricsBar()
+      if (this.justDoneId !== '') {
+        Row() {
+          Text('✓ 奖励已入账').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#FF7A59')
+          Blank()
+          Text('+' + this.money(this.justDoneAmt())).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#FF7A59')
+        }
+        .width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).borderRadius(16)
+        .backgroundColor('#FFEDE6').margin({ top: 10 })
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => { this.justDoneId = ''; })
+      }
       Column() {
         this.chips()
       }.margin({ top: 12 })
@@ -602,7 +632,7 @@ struct Index {
         if (this.cur().due !== '') {
           Text('截止 ' + this.cur().due).fontSize(12).fontColor('#8E97AD').margin({ top: 3 })
         }
-        Text(this.cur().rule).fontSize(15).fontColor('#1C2437').margin({ top: 14 })
+        Text(this.cur().rule).fontSize(this.role === 'grandma' ? 17 : 15).fontColor('#1C2437').margin({ top: 14 })
         Text(this.cur().required ? '需照片凭证' : '照片可选').fontSize(13).fontColor('#8E97AD').margin({ top: 10 })
 
         if (this.role === 'child' && this.cur().status === 'open') {
@@ -619,8 +649,10 @@ struct Index {
         if (this.role !== 'child' && this.cur().status === 'review') {
           Button('通过并记账').width('100%').height(48).borderRadius(14)
             .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
+            .opacity(this.breath ? 1 : 0.72).animation({ duration: 800, curve: Curve.EaseInOut })
             .onClick(() => {
               this.patchStatus(this.currentId, 'review', 'done');
+              this.justDoneId = this.currentId;
               promptAction.showToast({ message: '已验收，奖励已记账' });
             })
         }
@@ -869,6 +901,22 @@ struct Index {
       .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 12 })
       .alignItems(VerticalAlign.Center)
       .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
+
+      Row() {
+        Column() {
+          Text('家长设置').fontSize(14).fontColor('#1C2437')
+          Text(this.parentUnlocked ? '已解锁' : '长按 1.5 秒解锁（儿童锁）').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start).layoutWeight(1)
+        Text(this.parentUnlocked ? '🔓' : '🔒').fontSize(16)
+      }
+      .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 12 })
+      .alignItems(VerticalAlign.Center)
+      .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
+      .gesture(LongPressGesture({ repeat: false, duration: 1500 }).onAction(() => {
+        this.parentUnlocked = true;
+        promptAction.showToast({ message: '家长设置已解锁' });
+      }))
     }
     .width('100%').alignItems(HorizontalAlign.Start)
   }
