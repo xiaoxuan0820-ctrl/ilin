@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "iLin 家庭任务"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "iLin 入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "iLin"
+    }
+  ]
+}

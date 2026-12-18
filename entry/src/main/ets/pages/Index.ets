@@ -1,0 +1,853 @@
+import { promptAction } from '@kit.ArkUI';
+
+interface Task {
+  id: string;
+  by: string;
+  title: string;
+  category: string;
+  rule: string;
+  cents: number;
+  required: boolean;
+  status: string;
+  due: string;
+}
+
+interface Wish {
+  id: string;
+  title: string;
+  target: number;
+}
+
+interface Member {
+  key: string;
+  name: string;
+  desc: string;
+  initial: string;
+}
+
+@Entry
+@Component
+struct Index {
+  @State role: string = 'grandma';
+  @State filter: string = 'all';
+  @State view: string = 'home';
+  @State currentId: string = '';
+  @State tasks: Task[] = [
+    { id: 't1', by: 'grandma', title: '整理书桌', category: '家务', rule: '把书放回书架，整理桌面，拍一张整理后的书桌照片，不用拍人。', cents: 500, required: true, status: 'open', due: '2026-12-18' },
+    { id: 't2', by: 'grandma', title: '跳绳十分钟', category: '运动', rule: '完成运动后拍一张照片或写一句记录', cents: 300, required: false, status: 'active', due: '2026-12-18' },
+    { id: 't3', by: 'grandma', title: '读课文十五分钟', category: '作业', rule: '读完语文课文，写下你最喜欢的一句', cents: 250, required: false, status: 'open', due: '2026-12-19' },
+    { id: 't4', by: 'grandma', title: '给花浇水', category: '家务', rule: '给阳台的绿萝浇水，拍一张花盆的照片。', cents: 200, required: true, status: 'review', due: '2026-12-17' },
+    { id: 't5', by: 'grandma', title: '倒垃圾', category: '家务', rule: '晚饭后把垃圾拿到楼下垃圾桶。', cents: 100, required: false, status: 'done', due: '2026-12-16' },
+    { id: 't6', by: 'grandma', title: '叠被子', category: '家务', rule: '起床后把被子叠整齐。', cents: 50, required: false, status: 'done', due: '2026-12-15' }
+  ];
+  @State selectedDay: number = 18;
+  @State wishes: Wish[] = [
+    { id: 'w1', title: '冰淇淋一支', target: 500 },
+    { id: 'w2', title: '新绘本一本', target: 2500 },
+    { id: 'w3', title: '乐高小套装', target: 6000 }
+  ];
+
+  roleName(r: string): string {
+    if (r === 'grandma') { return '奶奶'; }
+    if (r === 'parent') { return '妈妈'; }
+    return '小满';
+  }
+
+  byName(b: string): string {
+    if (b === 'grandma') { return '奶奶'; }
+    if (b === 'parent') { return '妈妈'; }
+    return '小满';
+  }
+
+  stateText(s: string): string {
+    if (s === 'open') { return '待领取'; }
+    if (s === 'active') { return '进行中'; }
+    if (s === 'review') { return '待验收'; }
+    return '已验收';
+  }
+
+  money(c: number): string {
+    return '¥' + (c / 100).toFixed(2);
+  }
+
+  catIcon(c: string): Resource {
+    if (c === '作业') { return $r('app.media.ic_book'); }
+    if (c === '运动') { return $r('app.media.ic_sport'); }
+    return $r('app.media.ic_check');
+  }
+
+  scoped(): Task[] {
+    let out: Task[] = [];
+    for (let i = 0; i < this.tasks.length; i++) {
+      let t: Task = this.tasks[i];
+      if (this.role === 'child' || t.by === this.role) { out.push(t); }
+    }
+    return out;
+  }
+
+  visible(): Task[] {
+    let list: Task[] = this.scoped();
+    if (this.filter === 'all') { return list; }
+    let out: Task[] = [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].status === this.filter) { out.push(list[i]); }
+    }
+    return out;
+  }
+
+  countOf(s: string): number {
+    let list: Task[] = this.scoped();
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].status === s) { n++; }
+    }
+    return n;
+  }
+
+  filterKeys(): string[] {
+    if (this.role === 'child') { return ['all', 'open', 'active', 'review', 'done']; }
+    return ['all', 'review', 'active', 'done'];
+  }
+
+  filterLabel(k: string): string {
+    if (k === 'all') { return '全部'; }
+    if (k === 'open') { return this.role === 'child' ? '可领取' : '待领取'; }
+    return this.stateText(k);
+  }
+
+  firstVisible(): Task {
+    let v: Task[] = this.visible();
+    if (v.length > 0) { return v[0]; }
+    return { id: '', by: '', title: '', category: '', rule: '', cents: 0, required: false, status: 'open', due: '' };
+  }
+
+  restVisible(): Task[] {
+    let v: Task[] = this.visible();
+    if (v.length <= 1) { return []; }
+    return v.slice(1);
+  }
+
+  cur(): Task {
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].id === this.currentId) { return this.tasks[i]; }
+    }
+    return { id: '', by: '', title: '', category: '', rule: '', cents: 0, required: false, status: 'open', due: '' };
+  }
+
+  patchStatus(id: string, from: string, to: string): void {
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].id === id && this.tasks[i].status === from) {
+        this.tasks[i].status = to;
+      }
+    }
+    this.tasks = this.tasks.slice();
+  }
+
+  cycleRole(): void {
+    if (this.role === 'grandma') { this.role = 'parent'; }
+    else if (this.role === 'parent') { this.role = 'child'; }
+    else { this.role = 'grandma'; }
+    this.filter = 'all';
+    this.view = 'home';
+  }
+
+  navLabel(v: string): string {
+    if (v === 'home') { return '任务'; }
+    if (v === 'calendar') { return '日历'; }
+    if (v === 'wishes') { return '心愿'; }
+    if (v === 'wallet') { return this.role === 'child' ? '零花钱' : '奖励'; }
+    return '家庭';
+  }
+
+  weekNames(): string[] {
+    return ['一', '二', '三', '四', '五', '六', '日'];
+  }
+
+  calCells(): number[] {
+    let out: number[] = [0];
+    for (let i = 1; i <= 31; i++) { out.push(i); }
+    return out;
+  }
+
+  dayStr(d: number): string {
+    return '2026-12-' + (d < 10 ? '0' : '') + String(d);
+  }
+
+  dotColor(d: number): string {
+    let ds = this.dayStr(d);
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].due === ds) {
+        if (this.tasks[i].status === 'open') { return '#4A8CFF'; }
+        if (this.tasks[i].status === 'active') { return '#F5A623'; }
+        if (this.tasks[i].status === 'review') { return '#2FA36B'; }
+        return '#B9C3D6';
+      }
+    }
+    return '';
+  }
+
+  dayTasks(): Task[] {
+    let out: Task[] = [];
+    let ds = this.dayStr(this.selectedDay);
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].due === ds) { out.push(this.tasks[i]); }
+    }
+    return out;
+  }
+
+  balance(): number {
+    let n = 0;
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].status === 'done') { n += this.tasks[i].cents; }
+    }
+    return n;
+  }
+
+  doneCount(): number {
+    let n = 0;
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].status === 'done') { n++; }
+    }
+    return n;
+  }
+
+  catList(): string[] {
+    return ['家务', '运动', '作业'];
+  }
+
+  catSum(c: string): number {
+    let n = 0;
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].category === c) { n += this.tasks[i].cents; }
+    }
+    return n;
+  }
+
+  catTotal(): number {
+    let n = 0;
+    for (let i = 0; i < this.tasks.length; i++) { n += this.tasks[i].cents; }
+    return n;
+  }
+
+  catPct(c: string): string {
+    let t = this.catTotal();
+    if (t <= 0) { return '0%'; }
+    let pc = Math.round(this.catSum(c) * 100 / t);
+    if (pc < 4) { pc = 4; }
+    return pc + '%';
+  }
+
+  catColor(c: string): string {
+    if (c === '家务') { return '#4A8CFF'; }
+    if (c === '运动') { return '#F5A623'; }
+    return '#2FA36B';
+  }
+
+  records(): Task[] {
+    let out: Task[] = [];
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].status === 'done' || this.tasks[i].status === 'review') { out.push(this.tasks[i]); }
+    }
+    return out;
+  }
+
+  recAmt(i: number): string {
+    let t = this.records()[i];
+    if (t.status === 'done') { return '+ ' + this.money(t.cents); }
+    return this.money(t.cents) + ' 待入账';
+  }
+
+  recColor(i: number): string {
+    if (this.records()[i].status === 'done') { return '#1F9D63'; }
+    return '#8E97AD';
+  }
+
+  wishPct(i: number): number {
+    let t = this.wishes[i].target;
+    if (t <= 0) { return 0; }
+    let pc = Math.round(this.balance() * 100 / t);
+    if (pc > 100) { return 100; }
+    return pc;
+  }
+
+  members(): Member[] {
+    return [
+      { key: 'grandma', name: '奶奶', desc: '发布 · 验收', initial: '奶' },
+      { key: 'parent', name: '妈妈', desc: '发布 · 验收', initial: '妈' },
+      { key: 'child', name: '小满', desc: '领取 · 提交凭证', initial: '满' }
+    ];
+  }
+
+  @Builder
+  topBar() {
+    Row() {
+      Column() {
+        Text(this.role === 'child' ? 'iLin · 星际探险' : 'iLin · 家庭任务')
+          .fontSize(11).fontWeight(FontWeight.Bold).letterSpacing(1.5).fontColor('#98A1B8')
+        Text(this.role === 'child' ? '你好，小满 👋' : '你好，' + this.roleName(this.role) + ' 👋')
+          .fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 4 })
+      }
+      .alignItems(HorizontalAlign.Start)
+
+      Blank()
+
+      Row({ space: 8 }) {
+        Button() {
+          Image($r('app.media.ic_star')).width(20).height(20).fillColor('#1C2437')
+        }
+        .width(44).height(44).borderRadius(22).backgroundColor('#FFFFFF')
+        .shadow({ radius: 14, color: '#1F2F3E7A', offsetY: 6 })
+        .onClick(() => { this.view = 'wishes'; })
+
+        Button() {
+          Text(this.role === 'child' ? '满' : this.roleName(this.role).substring(0, 1))
+            .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#3158C8')
+        }
+        .width(44).height(44).borderRadius(22).backgroundColor('#DFE8FF')
+        .shadow({ radius: 14, color: '#1F2F3E7A', offsetY: 6 })
+        .onClick(() => { this.cycleRole(); })
+      }
+    }
+    .width('100%').padding({ top: 24, bottom: 16 }).alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  metricsBar() {
+    Row() {
+      Row({ space: 8 }) {
+        Stack() {
+          Image($r('app.media.ic_clipboard')).width(19).height(19)
+        }
+        .width(34).height(34).borderRadius(11).backgroundColor('#FFF4DC')
+
+        Column() {
+          Text(this.role === 'child' ? '可领取' : '待领取').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('open'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+        }
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1).padding({ left: 8, right: 8 })
+
+      Divider().vertical(true).height(28).color('#EDF0F7')
+
+      Row({ space: 8 }) {
+        Stack() {
+          Image($r('app.media.ic_clock')).width(19).height(19)
+        }
+        .width(34).height(34).borderRadius(11).backgroundColor('#E7F1FF')
+
+        Column() {
+          Text('进行中').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('active'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+        }
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1).padding({ left: 8, right: 8 })
+
+      Divider().vertical(true).height(28).color('#EDF0F7')
+
+      Row({ space: 8 }) {
+        Stack() {
+          Image($r('app.media.ic_medal')).width(19).height(19)
+        }
+        .width(34).height(34).borderRadius(11).backgroundColor('#E9F7EE')
+
+        Column() {
+          Text('待验收').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#98A1B8')
+          Text(String(this.countOf('review'))).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 1 })
+        }
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1).padding({ left: 8, right: 8 })
+    }
+    .width('100%')
+    .padding({ top: 14, bottom: 14, left: 4, right: 4 })
+    .backgroundColor('#FFFFFF')
+    .borderRadius(22)
+    .shadow({ radius: 24, color: '#142F3E7A', offsetY: 8 })
+  }
+
+  @Builder
+  chips() {
+    Scroll() {
+      Row({ space: 8 }) {
+        ForEach(this.filterKeys(), (k: string) => {
+          Button(this.filterLabel(k))
+            .fontSize(13)
+            .fontWeight(k === this.filter ? FontWeight.Medium : FontWeight.Regular)
+            .fontColor(k === this.filter ? '#2F6BE0' : '#1C2437')
+            .backgroundColor(k === this.filter ? '#F7FAFF' : '#FFFFFF')
+            .borderRadius(16)
+            .border({ width: 1.5, color: k === this.filter ? '#8FB4FF' : '#FFFFFF' })
+            .height(44)
+            .padding({ left: 14, right: 14 })
+            .shadow({ radius: 10, color: '#0F2F3E7A', offsetY: 4 })
+            .onClick(() => { this.filter = k; })
+        }, (k: string) => k)
+      }
+      .padding({ left: 1, right: 12, bottom: 6 })
+    }
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
+    .width('100%')
+  }
+
+  @Builder
+  featured() {
+    Column() {
+      Row() {
+        Stack() {
+          Image(this.catIcon(this.firstVisible().category)).width(24).height(24)
+        }
+        .width(46).height(46).borderRadius(23).backgroundColor('#FFFFFF')
+
+        Blank()
+
+        Text(this.firstVisible().required ? '需照片' : '照片可选').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#E4EEFF')
+      }
+      .width('100%').alignItems(VerticalAlign.Center)
+
+      Text(this.firstVisible().title).fontSize(22).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 12 })
+      Text(this.firstVisible().rule).fontSize(13).fontColor('#DCE8FF').maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 4 })
+
+      Row() {
+        Text(this.money(this.firstVisible().cents)).fontSize(24).fontWeight(FontWeight.Medium).fontColor('#FFFFFF')
+        Text(this.stateText(this.firstVisible().status)).fontSize(11).fontColor('#FFFFFF').backgroundColor('#38FFFFFF')
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99).margin({ left: 10 })
+        Blank()
+        Text('查看详情 →').fontSize(13).fontWeight(FontWeight.Medium).fontColor('#2F6BE0')
+          .backgroundColor('#FFFFFF').padding({ left: 14, right: 14, top: 8, bottom: 8 }).borderRadius(99)
+      }
+      .width('100%').margin({ top: 14 }).alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(20)
+    .borderRadius(26)
+    .linearGradient({ angle: 160, colors: [['#4E9BFF', 0.0], ['#2F73F5', 0.55], ['#2864E8', 1.0]] })
+    .shadow({ radius: 26, color: '#523186F5', offsetY: 14 })
+    .onClick(() => { this.currentId = this.firstVisible().id; this.view = 'detail'; })
+  }
+
+  @Builder
+  gridCard(idx: number) {
+    Column() {
+      Row() {
+        Stack() {
+          Image(this.catIcon(this.restVisible()[idx].category)).width(20).height(20)
+        }
+        .width(42).height(42).borderRadius(21).backgroundColor('#EAF1FF')
+
+        Blank()
+
+        Text(this.restVisible()[idx].required ? '需照片' : '照片可选').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#8E97AD')
+      }
+      .width('100%').alignItems(VerticalAlign.Center)
+
+      Text(this.restVisible()[idx].title).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 12, bottom: 2 })
+      Text(this.byName(this.restVisible()[idx].by) + ' · ' + this.restVisible()[idx].category).fontSize(12).fontColor('#8E97AD')
+
+      Row() {
+        Text(this.money(this.restVisible()[idx].cents)).fontSize(18).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        Blank()
+        Text(this.stateText(this.restVisible()[idx].status)).fontSize(11).fontColor('#6B7690').backgroundColor('#F0F4FB')
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+      }
+      .width('100%').margin({ top: 14 }).alignItems(VerticalAlign.Center)
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('47%')
+    .padding(16)
+    .margin({ bottom: 14 })
+    .borderRadius(24)
+    .backgroundColor('#FFFFFF')
+    .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+    .onClick(() => { this.currentId = this.restVisible()[idx].id; this.view = 'detail'; })
+  }
+
+  emptyText(): string {
+    if (this.scoped().length === 0) {
+      if (this.role === 'parent') { return '妈妈还没有发布任务。'; }
+      return '还没有任务。';
+    }
+    return '这个状态下还没有任务。';
+  }
+
+  @Builder
+  homeView() {
+    Column() {
+      this.topBar()
+      this.metricsBar()
+      Column() {
+        this.chips()
+      }.margin({ top: 12 })
+
+      Row() {
+        Text(this.role === 'child' ? '我的任务' : '任务清单')
+          .fontSize(20).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        Text(String(this.scoped().length)).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+          .backgroundColor('#4A8CFF').padding({ left: 7, right: 7, top: 3, bottom: 3 }).borderRadius(8).margin({ left: 8 })
+      }
+      .width('100%').alignItems(VerticalAlign.Center).margin({ top: 18, bottom: 12 })
+
+      if (this.visible().length > 0) {
+        this.featured()
+        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
+          ForEach(this.restVisible(), (t: Task, idx: number) => {
+            this.gridCard(idx)
+          }, (t: Task) => t.id)
+        }
+        .width('100%').margin({ top: 14 })
+      } else {
+        Column() {
+          Text(this.emptyText()).fontSize(14).fontColor('#8E97AD')
+        }
+        .width('100%').padding(24).borderRadius(24).backgroundColor('#FFFFFF')
+      }
+
+      Text('点右上角头像可切换角色（本机演示，不连接支付）').fontSize(11).fontColor('#9AA3B8').margin({ top: 18 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  detailView() {
+    Column() {
+      Row() {
+        Text('‹ 返回任务').fontSize(15).fontColor('#2F6BE0').onClick(() => { this.view = 'home'; })
+      }
+      .width('100%').padding({ top: 20, bottom: 14 })
+
+      Column() {
+        Row() {
+          Text(this.stateText(this.cur().status)).fontSize(12).fontColor('#2F6BE0').backgroundColor('#EAF1FF')
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+          Blank()
+          Text(this.money(this.cur().cents)).fontSize(20).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        }
+        .width('100%').alignItems(VerticalAlign.Center)
+
+        Text(this.cur().title).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 12 })
+        Text(this.byName(this.cur().by) + ' 发布 · ' + this.cur().category)
+          .fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+        if (this.cur().due !== '') {
+          Text('截止 ' + this.cur().due).fontSize(12).fontColor('#8E97AD').margin({ top: 3 })
+        }
+        Text(this.cur().rule).fontSize(15).fontColor('#1C2437').margin({ top: 14 })
+        Text(this.cur().required ? '需照片凭证' : '照片可选').fontSize(13).fontColor('#8E97AD').margin({ top: 10 })
+
+        if (this.role === 'child' && this.cur().status === 'open') {
+          Button('领取任务').width('100%').height(48).borderRadius(14)
+            .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
+            .onClick(() => {
+              this.patchStatus(this.currentId, 'open', 'active');
+              promptAction.showToast({ message: '已领取任务' });
+            })
+        }
+        if (this.role === 'child' && this.cur().status === 'active') {
+          Text('下一步：完成并提交照片凭证（即将接入）').fontSize(13).fontColor('#2F6BE0').margin({ top: 18 })
+        }
+        if (this.role !== 'child' && this.cur().status === 'review') {
+          Button('通过并记账').width('100%').height(48).borderRadius(14)
+            .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
+            .onClick(() => {
+              this.patchStatus(this.currentId, 'review', 'done');
+              promptAction.showToast({ message: '已验收，奖励已记账' });
+            })
+        }
+      }
+      .width('100%').alignItems(HorizontalAlign.Start).padding(20).borderRadius(24).backgroundColor('#FFFFFF')
+      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  calendarView() {
+    Column() {
+      Text('日历').fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 24 })
+      Text('2026 年 12 月 · 点日期看当天任务').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+
+      Column() {
+        Row() {
+          ForEach(this.weekNames(), (w: string) => {
+            Text(w).fontSize(11).fontColor('#98A1B8').fontWeight(FontWeight.Bold)
+              .textAlign(TextAlign.Center).width('14.28%')
+          }, (w: string) => w)
+        }
+        .width('100%').margin({ bottom: 6 })
+
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.calCells(), (d: number) => {
+            Column() {
+              if (d === 0) {
+                Text('').height(28)
+              } else {
+                Text(String(d))
+                  .fontSize(14)
+                  .fontWeight(this.selectedDay === d ? FontWeight.Bold : FontWeight.Regular)
+                  .fontColor(this.selectedDay === d ? '#FFFFFF' : '#1C2437')
+                  .height(28)
+                if (this.dotColor(d) !== '') {
+                  Circle().width(6).height(6).fill(this.dotColor(d))
+                }
+              }
+            }
+            .width('14.28%').height(52).justifyContent(FlexAlign.Center)
+            .borderRadius(14)
+            .backgroundColor(this.selectedDay === d ? '#2F6BE0' : '#00FFFFFF')
+            .onClick(() => { if (d > 0) { this.selectedDay = d; } })
+          }, (d: number) => String(d))
+        }
+        .width('100%')
+      }
+      .width('100%').padding(14).borderRadius(24).backgroundColor('#FFFFFF').margin({ top: 14 })
+      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+
+      Text('12 月 ' + String(this.selectedDay) + ' 日').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 18, bottom: 10 })
+      if (this.dayTasks().length > 0) {
+        ForEach(this.dayTasks(), (t: Task, i: number) => {
+          this.dayCard(i)
+        }, (t: Task) => t.id)
+      } else {
+        Column() {
+          Text('这一天没有任务，休息一下～').fontSize(13).fontColor('#8E97AD')
+        }
+        .width('100%').padding(22).borderRadius(22).backgroundColor('#FFFFFF')
+      }
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  dayCard(i: number) {
+    Row() {
+      Column() {
+        Text(this.dayTasks()[i].title).fontSize(15).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        Text(this.byName(this.dayTasks()[i].by) + ' · ' + this.dayTasks()[i].category).fontSize(11).fontColor('#8E97AD').margin({ top: 3 })
+      }
+      .alignItems(HorizontalAlign.Start).layoutWeight(1)
+
+      Column() {
+        Text(this.money(this.dayTasks()[i].cents)).fontSize(15).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        Text(this.stateText(this.dayTasks()[i].status)).fontSize(10).fontColor('#2F6BE0').margin({ top: 3 })
+      }
+      .alignItems(HorizontalAlign.End)
+    }
+    .width('100%').padding(16).borderRadius(20).backgroundColor('#FFFFFF').margin({ bottom: 10 })
+    .alignItems(VerticalAlign.Center)
+    .shadow({ radius: 16, color: '#142F3E7A', offsetY: 6 })
+    .onClick(() => { this.currentId = this.dayTasks()[i].id; this.view = 'detail'; })
+  }
+
+  @Builder
+  walletView() {
+    Column() {
+      Text(this.role === 'child' ? '零花钱' : '奖励统计').fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 24 })
+      Text('验收通过后自动入账').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+
+      Column() {
+        Text('当前余额').fontSize(13).fontColor('#DCE8FF')
+        Text(this.money(this.balance())).fontSize(44).fontWeight(FontWeight.Medium).fontColor('#FFFFFF').margin({ top: 4 })
+        Text('已完成 ' + String(this.doneCount()) + ' 件 · 累计 ' + this.money(this.balance())).fontSize(12).fontColor('#DCE8FF').margin({ top: 6 })
+      }
+      .width('100%').alignItems(HorizontalAlign.Start).padding(22).borderRadius(26).margin({ top: 14 })
+      .linearGradient({ angle: 160, colors: [['#4E9BFF', 0.0], ['#2F73F5', 0.55], ['#2864E8', 1.0]] })
+      .shadow({ radius: 26, color: '#523186F5', offsetY: 14 })
+
+      Text('金额分类').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 20, bottom: 4 })
+      Column() {
+        ForEach(this.catList(), (c: string) => {
+          Row() {
+            Text(c).fontSize(13).fontColor('#1C2437').width(42)
+            Row() {
+              Text('').width(this.catPct(c)).height(10).borderRadius(5).backgroundColor(this.catColor(c))
+            }.layoutWeight(1).height(10).borderRadius(5).backgroundColor('#EEF2FA').margin({ left: 8, right: 10 })
+            Text(this.money(this.catSum(c))).fontSize(12).fontColor('#6B7690').width(58).textAlign(TextAlign.End)
+          }
+          .width('100%').alignItems(VerticalAlign.Center).margin({ top: 10 })
+        }, (c: string) => c)
+      }
+      .width('100%').padding(18).borderRadius(22).backgroundColor('#FFFFFF').margin({ top: 8 })
+      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+
+      Text('收支记录').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 20, bottom: 4 })
+      ForEach(this.records(), (t: Task, i: number) => {
+        this.recordRow(i)
+      }, (t: Task) => t.id)
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  recordRow(i: number) {
+    Row() {
+      Column() {
+        Text(this.records()[i].title).fontSize(14).fontColor('#1C2437')
+        Text(this.stateText(this.records()[i].status) + ' · ' + this.byName(this.records()[i].by)).fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start).layoutWeight(1)
+
+      Text(this.recAmt(i)).fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.recColor(i))
+    }
+    .width('100%').padding(14).borderRadius(18).backgroundColor('#FFFFFF').margin({ top: 8 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  wishesView() {
+    Column() {
+      Text('心愿').fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 24 })
+      Text('把攒下的零花钱，换成想要的心愿').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+
+      ForEach(this.wishes, (w: Wish, i: number) => {
+        this.wishCard(i)
+      }, (w: Wish) => w.id)
+
+      Button('＋ 许个心愿').width('100%').height(48).borderRadius(14).backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 16 })
+        .onClick(() => { promptAction.showToast({ message: '许愿功能即将上线' }); })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  wishCard(i: number) {
+    Column() {
+      Row() {
+        Text(this.wishes[i].title).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+        Blank()
+        Text(this.money(this.wishes[i].target)).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+      }
+      .width('100%').alignItems(VerticalAlign.Center)
+
+      Stack({ alignContent: Alignment.Start }) {
+        Text('').width('100%').height(10).borderRadius(5).backgroundColor('#EEF2FA')
+        Text('').width(String(this.wishPct(i)) + '%').height(10).borderRadius(5).backgroundColor('#2F6BE0')
+      }
+      .width('100%').height(10).margin({ top: 12 })
+
+      Text('已攒 ' + this.money(this.balance()) + ' / 目标 ' + this.money(this.wishes[i].target))
+        .fontSize(11).fontColor('#8E97AD').margin({ top: 8 })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start).padding(18).borderRadius(22).backgroundColor('#FFFFFF')
+    .margin({ top: 12 })
+    .shadow({ radius: 20, color: '#142F3E7A', offsetY: 8 })
+  }
+
+  @Builder
+  familyView() {
+    Column() {
+      Text('家庭').fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 24 })
+      Text('一个家，一起把小事做好').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+
+      ForEach(this.members(), (m: Member) => {
+        Row() {
+          Text(m.initial).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#3158C8')
+            .width(40).height(40).borderRadius(20).backgroundColor('#DFE8FF').textAlign(TextAlign.Center)
+          Column() {
+            Text(m.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+            Text(m.desc).fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+          }
+          .alignItems(HorizontalAlign.Start).margin({ left: 12 }).layoutWeight(1)
+          if (this.role === m.key) {
+            Text('当前身份').fontSize(11).fontColor('#2F6BE0').backgroundColor('#EAF1FF')
+              .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+          } else {
+            Text('切换').fontSize(11).fontColor('#8E97AD')
+          }
+        }
+        .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 10 })
+        .alignItems(VerticalAlign.Center)
+        .shadow({ radius: 18, color: '#142F3E7A', offsetY: 8 })
+        .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; })
+      }, (m: Member) => m.key)
+
+      Row() {
+        Column() {
+          Text(String(this.doneCount())).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+          Text('已完成').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .layoutWeight(1)
+        Column() {
+          Text(this.money(this.balance())).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+          Text('已兑现').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .layoutWeight(1)
+        Column() {
+          Text(String(this.countOf('review'))).fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+          Text('待验收').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .layoutWeight(1)
+      }
+      .width('100%').padding({ top: 16, bottom: 16 }).borderRadius(22).backgroundColor('#FFFFFF').margin({ top: 16 })
+      .shadow({ radius: 22, color: '#142F3E7A', offsetY: 10 })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  simplePage(title: string, sub: string) {
+    Column() {
+      Text(title).fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 30 })
+      Text(sub).fontSize(15).fontColor('#8E97AD').margin({ top: 8 })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  navItem(v: string, iconRes: Resource) {
+    Column({ space: 2 }) {
+      Image(iconRes).width(22).height(22).fillColor(this.view === v ? '#2F6BE0' : '#8E97AD')
+      Text(this.navLabel(v)).fontSize(10).fontColor(this.view === v ? '#2F6BE0' : '#8E97AD')
+        .fontWeight(this.view === v ? FontWeight.Medium : FontWeight.Regular)
+    }
+    .width(64).height(52).borderRadius(16).justifyContent(FlexAlign.Center)
+    .backgroundColor(this.view === v ? '#E8F0FF' : '#00FFFFFF')
+    .onClick(() => { this.view = v; })
+  }
+
+  @Builder
+  bottomDock() {
+    Row() {
+      this.navItem('home', $r('app.media.ic_home'))
+      this.navItem('calendar', $r('app.media.ic_calendar'))
+      this.navItem('wishes', $r('app.media.ic_star'))
+      this.navItem('wallet', $r('app.media.ic_wallet'))
+      this.navItem('family', $r('app.media.ic_family'))
+    }
+    .width('90%').height(64).borderRadius(28).backgroundColor('#F7FFFFFF')
+    .justifyContent(FlexAlign.SpaceAround).alignItems(VerticalAlign.Center)
+    .shadow({ radius: 24, color: '#292F3E7A', offsetY: 10 })
+    .margin({ bottom: 16 })
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Scroll() {
+        Column() {
+          if (this.view === 'home') {
+            this.homeView()
+          } else if (this.view === 'detail') {
+            this.detailView()
+          } else if (this.view === 'calendar') {
+            this.calendarView()
+          } else if (this.view === 'wishes') {
+            this.wishesView()
+          } else if (this.view === 'wallet') {
+            this.walletView()
+          } else {
+            this.familyView()
+          }
+        }
+        .width('100%').padding({ left: 20, right: 20, bottom: 176 }).alignItems(HorizontalAlign.Start)
+      }
+      .width('100%').height('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
+      .align(Alignment.Top)
+
+      this.bottomDock()
+    }
+    .width('100%').height('100%').backgroundColor('#F2F5FC')
+  }
+}
