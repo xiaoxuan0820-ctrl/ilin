@@ -1,5 +1,7 @@
 import { promptAction } from '@kit.ArkUI';
 import { vibrator } from '@kit.SensorServiceKit';
+import { preferences } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
 
 interface Task {
   id: string;
@@ -63,8 +65,40 @@ struct Index {
     }
   }
 
+  async loadStore(): Promise<void> {
+    try {
+      let ctx = getContext(this) as common.UIAbilityContext;
+      let pref = await preferences.getPreferences(ctx, 'ilin_store');
+      let raw = await pref.get('tasks_json', '') as string;
+      if (raw.length > 0) {
+        let arr = JSON.parse(raw) as Task[];
+        if (arr.length > 0) { this.tasks = arr; }
+      }
+      let r = await pref.get('role', '') as string;
+      if (r.length > 0) { this.role = r; }
+      let d = await pref.get('selected_day', 18) as number;
+      if (d > 0 && d < 32) { this.selectedDay = d; }
+    } catch (e) {
+    }
+  }
+
+  saveStore(): void {
+    try {
+      let ctx = getContext(this) as common.UIAbilityContext;
+      preferences.getPreferences(ctx, 'ilin_store').then((pref: preferences.Preferences) => {
+        pref.put('tasks_json', JSON.stringify(this.tasks));
+        pref.put('role', this.role);
+        pref.put('selected_day', this.selectedDay);
+        pref.flush();
+      }).catch(() => {
+      });
+    } catch (e) {
+    }
+  }
+
   aboutToAppear(): void {
     this.timerId = setInterval(() => { this.breath = !this.breath; }, 900);
+    this.loadStore();
   }
 
   aboutToDisappear(): void {
@@ -172,6 +206,7 @@ struct Index {
       }
     }
     this.tasks = this.tasks.slice();
+    this.saveStore();
   }
 
   cycleRole(): void {
@@ -181,6 +216,7 @@ struct Index {
     this.filter = 'all';
     this.view = 'home';
     this.haptic();
+    this.saveStore();
   }
 
   permText(): string {
@@ -783,7 +819,7 @@ struct Index {
             .width('14.28%').height(52).justifyContent(FlexAlign.Center)
             .borderRadius(14)
             .backgroundColor(this.selectedDay === d ? '#2F6BE0' : '#00FFFFFF')
-            .onClick(() => { if (d > 0) { this.selectedDay = d; } })
+            .onClick(() => { if (d > 0) { this.selectedDay = d; this.saveStore(); } })
           }, (d: number) => String(d))
         }
         .width('100%')
@@ -951,7 +987,7 @@ struct Index {
         .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 10 })
         .alignItems(VerticalAlign.Center)
         .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
-        .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; })
+        .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; this.saveStore(); })
       }, (m: Member) => m.key)
 
       Row() {
