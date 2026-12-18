@@ -171,6 +171,25 @@ struct Index {
     this.view = 'home';
   }
 
+  permText(): string {
+    if (this.role === 'child') { return '孩子 · 可领取 / 交凭证'; }
+    if (this.role === 'grandma') { return '长辈 · 可发布 / 验收'; }
+    return '妈妈 · 可发布 / 验收';
+  }
+
+  detailHint(): string {
+    if (this.role === 'child') {
+      if (this.cur().status === 'open') { return '点下方按钮领取，完成后拍照提交'; }
+      if (this.cur().status === 'active') { return '已领取 · 完成后拍照提交凭证'; }
+      if (this.cur().status === 'review') { return '已提交，等待大人验收'; }
+      return '已验收，奖励已入账';
+    }
+    if (this.cur().status === 'open') { return '等孩子领取'; }
+    if (this.cur().status === 'active') { return '孩子进行中，等他提交凭证'; }
+    if (this.cur().status === 'review') { return '已提交凭证 · 你验收后自动入账'; }
+    return '已验收，奖励已入账';
+  }
+
   navLabel(v: string): string {
     if (v === 'home') { return '任务'; }
     if (v === 'calendar') { return '日历'; }
@@ -347,7 +366,11 @@ struct Index {
         Text(this.role === 'child' ? 'iLin · 星际探险' : 'iLin · 家庭任务')
           .fontSize(11).fontWeight(FontWeight.Bold).letterSpacing(1.5).fontColor('#98A1B8')
         Text(this.role === 'child' ? '你好，小满 👋' : '你好，' + this.roleName(this.role) + ' 👋')
-          .fontSize(30).fontWeight(FontWeight.Medium).fontColor('#1C2437').margin({ top: 4 })
+          .fontSize(30).fontWeight(this.role === 'child' ? FontWeight.Bold : FontWeight.Medium).fontColor('#1C2437').margin({ top: 4 })
+        Text(this.permText()).fontSize(10).fontWeight(FontWeight.Medium)
+          .fontColor(this.role === 'child' ? '#2F6BE0' : '#2FA36B')
+          .backgroundColor(this.role === 'child' ? '#EAF1FF' : '#E6F6EE')
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 }).borderRadius(99).margin({ top: 6 })
       }
       .alignItems(HorizontalAlign.Start)
 
@@ -619,7 +642,7 @@ struct Index {
 
       Column() {
         Row() {
-          Text(this.stateText(this.cur().status)).fontSize(12).fontColor('#2F6BE0').backgroundColor('#EAF1FF')
+          Text(this.stateText(this.cur().status)).fontSize(12).fontColor(this.stateColor(this.cur().status)).backgroundColor(this.stateSoft(this.cur().status))
             .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
           Blank()
           Text(this.money(this.cur().cents)).fontSize(20).fontWeight(FontWeight.Medium).fontColor('#1C2437')
@@ -634,6 +657,7 @@ struct Index {
         }
         Text(this.cur().rule).fontSize(this.role === 'grandma' ? 17 : 15).fontColor('#1C2437').margin({ top: 14 })
         Text(this.cur().required ? '需照片凭证' : '照片可选').fontSize(13).fontColor('#8E97AD').margin({ top: 10 })
+        Text(this.detailHint()).fontSize(12).fontColor('#8E97AD').margin({ top: 8 })
 
         if (this.role === 'child' && this.cur().status === 'open') {
           Button('领取任务').width('100%').height(48).borderRadius(14)
