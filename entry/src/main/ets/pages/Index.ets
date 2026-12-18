@@ -50,6 +50,12 @@ struct Index {
   @State justDoneId: string = '';
   @State litId: string = '';
   @State rollBalance: number = 0;
+  @State formTitle: string = '';
+  @State formRule: string = '';
+  @State formCat: string = '家务';
+  @State formCents: number = 300;
+  @State formRequired: boolean = false;
+  @State formDue: number = 19;
   private timerId: number = -1;
   @State wishes: Wish[] = [
     { id: 'w1', title: '冰淇淋一支', target: 500 },
@@ -322,6 +328,31 @@ struct Index {
     if (s === 'review') { return 80; }
     if (s === 'done') { return 100; }
     return 0;
+  }
+
+  amountPresets(): number[] {
+    return [100, 200, 300, 500];
+  }
+
+  duePresets(): number[] {
+    return [18, 19, 20];
+  }
+
+  publishTask(): void {
+    if (this.formTitle.length === 0) {
+      promptAction.showToast({ message: '请先填写任务名称' });
+      return;
+    }
+    let nid = 't' + String(Date.now());
+    let rule = this.formRule.length > 0 ? this.formRule : '按约定完成即可。';
+    let nt: Task = { id: nid, by: this.role, title: this.formTitle, category: this.formCat, rule: rule, cents: this.formCents, required: this.formRequired, status: 'open', due: this.dayStr(this.formDue) };
+    this.tasks = this.tasks.concat([nt]);
+    this.formTitle = '';
+    this.formRule = '';
+    this.haptic();
+    this.saveStore();
+    promptAction.showToast({ message: '已发布：' + nt.title });
+    this.view = 'home';
   }
 
   startRoll(): void {
@@ -696,6 +727,11 @@ struct Index {
             .fontColor('#FF7A59').backgroundColor('#FFEDE6')
             .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
         }
+        if (this.role !== 'child') {
+          Text('＋ 发布').fontSize(12).fontWeight(FontWeight.Medium).fontColor('#2F6BE0').backgroundColor('#EAF1FF')
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 }).borderRadius(99).margin({ left: 8 })
+            .onClick(() => { this.view = 'publish'; })
+        }
       }
       .width('100%').alignItems(VerticalAlign.Center).margin({ top: 18, bottom: 12 })
 
@@ -781,6 +817,80 @@ struct Index {
       }
       .width('100%').alignItems(HorizontalAlign.Start).padding(20).borderRadius(24).backgroundColor('#FFFFFF')
       .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
+    }
+    .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  publishView() {
+    Column() {
+      Row() {
+        Text('‹ 返回').fontSize(15).fontColor('#2F6BE0').onClick(() => { this.view = 'home'; })
+      }
+      .width('100%').padding({ top: 20, bottom: 14 })
+
+      Text('发布新任务').fontSize(26).fontWeight(FontWeight.Medium).fontColor('#1C2437')
+      Text('由' + this.roleName(this.role) + '发布 · 验收通过后自动入账').fontSize(12).fontColor('#8E97AD').margin({ top: 4, bottom: 14 })
+
+      TextInput({ placeholder: '任务名称（如：整理玩具）', text: this.formTitle })
+        .height(48).borderRadius(14).backgroundColor('#FFFFFF')
+        .onChange((v: string) => { this.formTitle = v; })
+
+      TextInput({ placeholder: '验收标准（如：玩具归位后拍一张照片）', text: this.formRule })
+        .height(48).borderRadius(14).backgroundColor('#FFFFFF').margin({ top: 10 })
+        .onChange((v: string) => { this.formRule = v; })
+
+      Text('分类').fontSize(13).fontColor('#8E97AD').margin({ top: 14 })
+      Row({ space: 8 }) {
+        ForEach(this.catList(), (c: string) => {
+          Text(c).fontSize(13).fontColor(this.formCat === c ? '#2F6BE0' : '#1C2437')
+            .backgroundColor(this.formCat === c ? '#EAF1FF' : '#FFFFFF')
+            .border({ width: 1.5, color: this.formCat === c ? '#8FB4FF' : '#FFFFFF' })
+            .padding({ left: 14, right: 14, top: 8, bottom: 8 }).borderRadius(99)
+            .onClick(() => { this.formCat = c; })
+        }, (c: string) => c)
+      }
+      .width('100%').margin({ top: 8 })
+
+      Text('奖励金额').fontSize(13).fontColor('#8E97AD').margin({ top: 14 })
+      Row({ space: 8 }) {
+        ForEach(this.amountPresets(), (c: number) => {
+          Text(this.money(c)).fontSize(14).fontWeight(this.formCents === c ? FontWeight.Bold : FontWeight.Regular)
+            .fontColor(this.formCents === c ? '#FFFFFF' : '#1C2437')
+            .backgroundColor(this.formCents === c ? '#2F6BE0' : '#FFFFFF')
+            .padding({ left: 16, right: 16, top: 10, bottom: 10 }).borderRadius(99)
+            .onClick(() => { this.formCents = c; })
+        }, (c: number) => String(c))
+      }
+      .width('100%').margin({ top: 8 })
+
+      Text('截止日期').fontSize(13).fontColor('#8E97AD').margin({ top: 14 })
+      Row({ space: 8 }) {
+        ForEach(this.duePresets(), (d: number) => {
+          Text(this.dayStr(d)).fontSize(13)
+            .fontColor(this.formDue === d ? '#2F6BE0' : '#1C2437')
+            .backgroundColor(this.formDue === d ? '#EAF1FF' : '#FFFFFF')
+            .padding({ left: 12, right: 12, top: 9, bottom: 9 }).borderRadius(99)
+            .onClick(() => { this.formDue = d; })
+        }, (d: number) => String(d))
+      }
+      .width('100%').margin({ top: 8 })
+
+      Row() {
+        Column() {
+          Text('需要拍照凭证').fontSize(14).fontColor('#1C2437')
+          Text('孩子提交时需带照片').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start).layoutWeight(1)
+        Toggle({ type: ToggleType.Switch, isOn: this.formRequired })
+          .selectedColor('#2F6BE0')
+          .onChange((isOn: boolean) => { this.formRequired = isOn; })
+      }
+      .width('100%').padding(14).borderRadius(20).backgroundColor('#FFFFFF').margin({ top: 14 })
+      .alignItems(VerticalAlign.Center)
+
+      Button('发布任务').width('100%').height(48).borderRadius(14).backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
+        .onClick(() => { this.publishTask(); })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
   }
@@ -1094,6 +1204,8 @@ struct Index {
             this.homeView()
           } else if (this.view === 'detail') {
             this.detailView()
+          } else if (this.view === 'publish') {
+            this.publishView()
           } else if (this.view === 'calendar') {
             this.calendarView()
           } else if (this.view === 'wishes') {
