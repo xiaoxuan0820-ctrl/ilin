@@ -1,4 +1,5 @@
 import { promptAction } from '@kit.ArkUI';
+import { vibrator } from '@kit.SensorServiceKit';
 
 interface Task {
   id: string;
@@ -53,6 +54,14 @@ struct Index {
     { id: 'w2', title: '新绘本一本', target: 2500 },
     { id: 'w3', title: '乐高小套装', target: 6000 }
   ];
+
+  haptic(): void {
+    try {
+      vibrator.startVibration({ type: 'time', duration: 15 }, { id: 0, usage: 'touch' }).catch(() => {
+      });
+    } catch (e) {
+    }
+  }
 
   aboutToAppear(): void {
     this.timerId = setInterval(() => { this.breath = !this.breath; }, 900);
@@ -171,6 +180,7 @@ struct Index {
     else { this.role = 'grandma'; }
     this.filter = 'all';
     this.view = 'home';
+    this.haptic();
   }
 
   permText(): string {
@@ -706,6 +716,7 @@ struct Index {
             .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
             .onClick(() => {
               this.patchStatus(this.currentId, 'open', 'active');
+              this.haptic();
               promptAction.showToast({ message: '已领取任务' });
             })
         }
@@ -714,6 +725,7 @@ struct Index {
             .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
             .onClick(() => {
               this.patchStatus(this.currentId, 'active', 'review');
+              this.haptic();
               promptAction.showToast({ message: '已提交照片凭证，等待家长验收' });
             })
         }
@@ -725,6 +737,7 @@ struct Index {
               this.patchStatus(this.currentId, 'review', 'done');
               this.justDoneId = this.currentId;
               this.litId = this.currentId;
+              this.haptic();
               setTimeout(() => { this.litId = ''; }, 1800);
               promptAction.showToast({ message: '已验收，奖励已记账' });
             })
