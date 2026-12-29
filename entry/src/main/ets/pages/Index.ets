@@ -4,6 +4,7 @@ import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { Task, Wish, Member, moneyOf, defaultTasks, defaultWishes, defaultMembers } from '../model/Types';
+import { BottomDock } from '../view/BottomDock';
 
 @Entry
 @Component
@@ -247,13 +248,6 @@ struct Index {
     return '已验收，奖励已入账';
   }
 
-  navLabel(v: string): string {
-    if (v === 'home') { return '任务'; }
-    if (v === 'calendar') { return '日历'; }
-    if (v === 'wishes') { return '心愿'; }
-    if (v === 'wallet') { return this.role === 'child' ? '零花钱' : '奖励'; }
-    return '家庭';
-  }
 
   weekNames(): string[] {
     return ['一', '二', '三', '四', '五', '六', '日'];
@@ -313,15 +307,7 @@ struct Index {
     return this.role === 'child' ? '#332F6BE0' : '#262F6BE0';
   }
 
-  dockBg(): string {
-    if (this.reduceTransparency) { return this.dark ? '#161E2E' : '#FFFFFF'; }
-    return this.dark ? '#F21A2233' : '#F7FFFFFF';
-  }
 
-  dockBorder(): string {
-    if (this.dark) { return '#1AFFFFFF'; }
-    return this.reduceTransparency ? '#00FFFFFF' : '#59FFFFFF';
-  }
 
   bgPage(): string {
     return this.dark ? '#0E1320' : '#F2F5FC';
@@ -1661,35 +1647,6 @@ struct Index {
     .width('100%').alignItems(HorizontalAlign.Start)
   }
 
-  @Builder
-  navItem(v: string, iconRes: Resource) {
-    Column({ space: 2 }) {
-      Image(iconRes).width(22).height(22).fillColor(this.view === v ? '#2F6BE0' : '#8E97AD')
-      Text(this.navLabel(v)).fontSize(10).fontColor(this.view === v ? '#2F6BE0' : '#8E97AD')
-        .fontWeight(this.view === v ? FontWeight.Medium : FontWeight.Regular)
-    }
-    .width(64).height(52).borderRadius(16).justifyContent(FlexAlign.Center)
-    .backgroundColor(this.view === v ? '#E8F0FF' : '#00FFFFFF')
-    .onClick(() => { this.view = v; if (v === 'wallet') { this.startRoll(); } })
-  }
-
-  @Builder
-  bottomDock() {
-    Row() {
-      this.navItem('home', $r('app.media.ic_home'))
-      this.navItem('calendar', $r('app.media.ic_calendar'))
-      this.navItem('wishes', $r('app.media.ic_star'))
-      this.navItem('wallet', $r('app.media.ic_wallet'))
-      this.navItem('family', $r('app.media.ic_family'))
-    }
-    .width('90%').height(64).borderRadius(28)
-    .backgroundColor(this.dockBg())
-    .border({ width: 1, color: this.dockBorder() })
-    .justifyContent(FlexAlign.SpaceAround).alignItems(VerticalAlign.Center)
-    .shadow({ radius: 24, color: '#3A2F6BE0', offsetY: 10 })
-    .margin({ bottom: 16 })
-  }
-
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Scroll() {
@@ -1715,7 +1672,16 @@ struct Index {
       .width('100%').height('100%').scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       .align(Alignment.Top)
 
-      this.bottomDock()
+      BottomDock({
+        cur: this.view,
+        role: this.role,
+        glass: this.reduceTransparency,
+        dark: this.dark,
+        onPick: (k: string) => {
+          this.view = k;
+          if (k === 'wallet') { this.startRoll(); }
+        }
+      })
     }
     .width('100%').height('100%').backgroundColor(this.bgPage())
   }

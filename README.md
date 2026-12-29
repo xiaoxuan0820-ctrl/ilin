@@ -63,6 +63,7 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v30 / iter26 | 细节打磨：任务清单数字徽章改用 visible().length（搜索/筛选后显示筛选结果数）；搜索框与「清除」按钮同行（query 非空时显示，点它 query=''） |
 | v31 / iter27 | 首页「心愿已达成」提醒条：readyWishTitle() 找第一个未兑换且 wishPct≥100 的心愿；绿色横幅（深色 #1D3A2D）显示「心愿已达成：xxx」+绿底白字「去兑换 →」，点击跳心愿页；兑换后自动消失 |
 | v32 / iter28 | 任务排序：visible() 一步过滤 + sort —— 未完成(done=0)优先，再按 due 升序（逾期最靠前）；焦点卡变为最该处理的任务 |
+| v33 / iter29 | 架构：底部 dock 拆成独立 @Component `entry/src/main/ets/view/BottomDock.ets`（@Prop cur/role/glass/dark + onPick 回调）；Index.ets 删掉 navItem/bottomDock/navLabel/dockBg/dockBorder（1722→1688 行）；ForEach key 用 key+label，角色切换后「奖励/零花钱」文案能刷新 |
 
 ## 设计依据
 
