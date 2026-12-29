@@ -67,6 +67,7 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v34 / iter30 | 应用图标更新：换成「蓝底黄星+蓝勾」softstar 图标（1024×1024），替换 AppScope 与 entry 两处 app_icon.png（含 ability icon / startWindowIcon） |
 | v35 / iter30 | 日期动态化：新增 todayStr/addDays/monthTitle/monthShort/ymStr；日历改为当月自动排布（周一开头，offset 按 1 号星期算）+ 标题动态；isOverdue/todayOpenTotal 用今天；duePresets 改为 今天/明天/后天（dueLabel）+ formDue 改字符串日期；7 天趋势以今天为终点；exportBill 月份动态；defaultTasks 用 isoDay(±n) 相对日期 |
 | v36 / iter31 | 真拍照提交凭证：`takeProof()` 先调 @kit.CameraKit cameraPicker 拍照（失败/取消则回退 @kit.MediaLibraryKit PhotoViewPicker 选图）；`copyToSandbox()` 用 CoreFileKit fileIo 复制到 `filesDir/proof_<ts>.jpg`；`setProof()` 写 Task.proof 并 active→review；详情页显示凭证照片（Image）。取消不提交（toast「未选择照片，凭证未提交」） |
+| v37 / iter32 | 发布签名（上架用）：AGC 申请 iLin 发布证书 `ilin-release`（EC P-256，2026-12-29~2029-12-29）与发布 Profile `ilin-release-profile`（app_gallery / bundle com.su.ilin）；沙箱 keytool 生成发布密钥库 `ilin-release.p12`；`hvigorw assembleApp -p buildMode=release` → `ilin-default-unsigned.app`（281344 B）；`hap-sign-tool sign-app` 用发布证书/Profile 签出 `ilin-release-signed.app`（296062 B，sha256 64053e46…）；`verify-app` 输出 Verify success（证书链 Certificate #1 = Release，有效期至 2029-12-29）|
 
 ## 设计依据
 
