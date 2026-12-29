@@ -9,6 +9,7 @@ export interface Task {
   status: string;
   due: string;
   repeat?: string;
+  proof?: string;
 }
 
 export interface Wish {

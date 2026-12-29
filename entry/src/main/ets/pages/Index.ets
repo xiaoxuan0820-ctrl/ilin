@@ -5,6 +5,9 @@ import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { Task, Wish, Member, moneyOf, defaultTasks, defaultWishes, defaultMembers } from '../model/Types';
 import { BottomDock } from '../view/BottomDock';
+import { camera, cameraPicker } from '@kit.CameraKit';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 
 @Entry
 @Component
@@ -36,6 +39,66 @@ struct Index {
   @State wishTarget: number = 1000;
   private timerId: number = -1;
   @State wishes: Wish[] = defaultWishes();
+
+  async takeProof(): Promise<void> {
+    let uri: string = '';
+    try {
+      let ctx = getContext(this) as common.UIAbilityContext;
+      let profile: cameraPicker.PickerProfile = { cameraPosition: camera.CameraPosition.CAMERA_POSITION_BACK };
+      let res: cameraPicker.PickerResult = await cameraPicker.pick(ctx, [cameraPicker.PickerMediaType.PHOTO], profile);
+      if (res.resultCode === 0 && res.resultUri !== undefined && res.resultUri.length > 0) {
+        uri = res.resultUri;
+      }
+    } catch (e) {
+      uri = '';
+    }
+    if (uri.length === 0) {
+      try {
+        let opts = new photoAccessHelper.PhotoSelectOptions();
+        opts.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+        opts.maxSelectNumber = 1;
+        let picker = new photoAccessHelper.PhotoViewPicker();
+        let pres = await picker.select(opts);
+        if (pres.photoUris.length > 0) { uri = pres.photoUris[0]; }
+      } catch (e) {
+        uri = '';
+      }
+    }
+    if (uri.length === 0) {
+      promptAction.showToast({ message: '未选择照片，凭证未提交' });
+      return;
+    }
+    let saved: string = this.copyToSandbox(uri);
+    this.setProof(saved.length > 0 ? saved : uri);
+    this.haptic();
+    promptAction.showToast({ message: '已提交照片凭证，等待家长验收' });
+  }
+
+  copyToSandbox(srcUri: string): string {
+    try {
+      let ctx = getContext(this) as common.UIAbilityContext;
+      let src = fs.openSync(srcUri, fs.OpenMode.READ_ONLY);
+      let dstPath = ctx.filesDir + '/proof_' + String(Date.now()) + '.jpg';
+      let dst = fs.openSync(dstPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE);
+      fs.copyFileSync(src.fd, dst.fd);
+      fs.closeSync(src);
+      fs.closeSync(dst);
+      return 'file://' + dstPath;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  setProof(p: string): void {
+    for (let i = 0; i < this.tasks.length; i++) {
+      if (this.tasks[i].id === this.currentId) {
+        this.tasks[i].proof = p;
+        if (this.tasks[i].status === 'active') { this.tasks[i].status = 'review'; }
+      }
+    }
+    this.tasks = this.tasks.slice();
+    this.saveStore();
+  }
 
   haptic(): void {
     try {
@@ -1167,6 +1230,10 @@ struct Index {
         Text(this.cur().required ? '需照片凭证' : '照片可选').fontSize(13).fontColor('#8E97AD').margin({ top: 10 })
         Text(this.detailHint()).fontSize(12).fontColor('#8E97AD').margin({ top: 8 })
 
+        if (this.cur().proof !== undefined && this.cur().proof !== '') {
+          Image(this.cur().proof).width('100%').height(180).borderRadius(14).objectFit(ImageFit.Cover).margin({ top: 10 })
+        }
+
         if (this.role === 'child' && this.cur().status === 'open') {
           Button('领取任务').width('100%').height(48).borderRadius(14)
             .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
@@ -1179,11 +1246,7 @@ struct Index {
         if (this.role === 'child' && this.cur().status === 'active') {
           Button('拍照提交凭证').width('100%').height(48).borderRadius(14)
             .backgroundColor('#0066CC').fontColor('#FFFFFF').margin({ top: 18 })
-            .onClick(() => {
-              this.patchStatus(this.currentId, 'active', 'review');
-              this.haptic();
-              promptAction.showToast({ message: '已提交照片凭证，等待家长验收' });
-            })
+            .onClick(() => { this.takeProof(); })
         }
         if (this.role !== 'child' && this.cur().status === 'review') {
           Button('通过并记账').width('100%').height(48).borderRadius(14)
