@@ -14,7 +14,7 @@ struct Index {
   @State view: string = 'home';
   @State currentId: string = '';
   @State tasks: Task[] = defaultTasks();
-  @State selectedDay: number = 18;
+  @State selectedDay: number = new Date().getDate();
   @State dark: boolean = false;
   @State reduceTransparency: boolean = false;
   @State breath: boolean = false;
@@ -27,7 +27,7 @@ struct Index {
   @State formCat: string = '家务';
   @State formCents: number = 300;
   @State formRequired: boolean = false;
-  @State formDue: number = 19;
+  @State formDue: string = '';
   @State formRepeat: string = 'none';
   @State query: string = '';
   @State editId: string = '';
@@ -56,7 +56,7 @@ struct Index {
       }
       let r = await pref.get('role', '') as string;
       if (r.length > 0) { this.role = r; }
-      let d = await pref.get('selected_day', 18) as number;
+      let d = await pref.get('selected_day', new Date().getDate()) as number;
       if (d > 0 && d < 32) { this.selectedDay = d; }
       let dk = await pref.get('dark', false) as boolean;
       this.dark = dk;
@@ -87,6 +87,7 @@ struct Index {
 
   aboutToAppear(): void {
     this.timerId = setInterval(() => { this.breath = !this.breath; }, 900);
+    if (this.formDue === '') { this.formDue = this.addDays(0); }
     this.loadStore();
   }
 
@@ -253,14 +254,51 @@ struct Index {
     return ['一', '二', '三', '四', '五', '六', '日'];
   }
 
+  todayStr(): string {
+    let d = new Date();
+    let m = d.getMonth() + 1;
+    let dd = d.getDate();
+    return String(d.getFullYear()) + '-' + (m < 10 ? '0' : '') + String(m) + '-' + (dd < 10 ? '0' : '') + String(dd);
+  }
+
+  addDays(n: number): string {
+    let now = new Date();
+    let dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    let m = dt.getMonth() + 1;
+    let dd = dt.getDate();
+    return String(dt.getFullYear()) + '-' + (m < 10 ? '0' : '') + String(m) + '-' + (dd < 10 ? '0' : '') + String(dd);
+  }
+
+  monthTitle(): string {
+    let d = new Date();
+    return String(d.getFullYear()) + ' 年 ' + String(d.getMonth() + 1) + ' 月';
+  }
+
+  monthShort(): string {
+    return String(new Date().getMonth() + 1) + ' 月';
+  }
+
+  ymStr(): string {
+    let d = new Date();
+    let m = d.getMonth() + 1;
+    return String(d.getFullYear()) + '-' + (m < 10 ? '0' : '') + String(m);
+  }
+
   calCells(): number[] {
-    let out: number[] = [0];
-    for (let i = 1; i <= 31; i++) { out.push(i); }
+    let now = new Date();
+    let first = new Date(now.getFullYear(), now.getMonth(), 1);
+    let offset = (first.getDay() + 6) % 7;
+    let days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    let out: number[] = [];
+    for (let i = 0; i < offset; i++) { out.push(0); }
+    for (let d = 1; d <= days; d++) { out.push(d); }
     return out;
   }
 
   dayStr(d: number): string {
-    return '2026-12-' + (d < 10 ? '0' : '') + String(d);
+    let now = new Date();
+    let m = now.getMonth() + 1;
+    return String(now.getFullYear()) + '-' + (m < 10 ? '0' : '') + String(m) + '-' + (d < 10 ? '0' : '') + String(d);
   }
 
   dotColor(d: number): string {
@@ -288,13 +326,13 @@ struct Index {
   isOverdue(t: Task): boolean {
     if (t.due === '') { return false; }
     if (t.status !== 'open' && t.status !== 'active') { return false; }
-    return t.due < '2026-12-18';
+    return t.due < this.todayStr();
   }
 
   todayOpenTotal(): number {
     let n = 0;
     for (let i = 0; i < this.tasks.length; i++) {
-      if (this.tasks[i].status === 'open' && this.tasks[i].due === '2026-12-18') { n += this.tasks[i].cents; }
+      if (this.tasks[i].status === 'open' && this.tasks[i].due === this.todayStr()) { n += this.tasks[i].cents; }
     }
     return n;
   }
@@ -403,16 +441,15 @@ struct Index {
     return [100, 200, 300, 500];
   }
 
-  duePresets(): number[] {
-    return [18, 19, 20];
+  duePresets(): string[] {
+    return [this.addDays(0), this.addDays(1), this.addDays(2)];
   }
 
-  dueToDay(due: string): number {
-    if (due.length >= 10) {
-      let dd = parseInt(due.substring(8, 10));
-      if (dd > 0) { return dd; }
-    }
-    return 19;
+  dueLabel(d: string): string {
+    if (d === this.addDays(0)) { return '今天'; }
+    if (d === this.addDays(1)) { return '明天'; }
+    if (d === this.addDays(2)) { return '后天'; }
+    return d.length >= 10 ? d.substring(5) : d;
   }
 
   repeatPresets(): string[] {
@@ -431,9 +468,10 @@ struct Index {
   }
 
   nextDue(due: string, days: number): string {
-    let y = 2026;
-    let m = 12;
-    let d = 18;
+    let now = new Date();
+    let y = now.getFullYear();
+    let m = now.getMonth() + 1;
+    let d = now.getDate();
     if (due.length >= 10) {
       y = parseInt(due.substring(0, 4));
       m = parseInt(due.substring(5, 7));
@@ -454,7 +492,7 @@ struct Index {
     this.formCat = t.category;
     this.formCents = t.cents;
     this.formRequired = t.required;
-    this.formDue = this.dueToDay(t.due);
+    this.formDue = t.due;
     this.formRepeat = this.repeatOf(t);
     this.view = 'publish';
   }
@@ -473,7 +511,7 @@ struct Index {
 
   exportBill(): void {
     let lines: string[] = [];
-    lines.push('iLin 对账单 · 2026-12');
+    lines.push('iLin 对账单 · ' + this.ymStr());
     lines.push('当前余额 ' + this.money(this.balance()) + ' · 已完成 ' + String(this.doneCount()) + ' 件');
     lines.push('—— 已入账 ——');
     for (let i = 0; i < this.tasks.length; i++) {
@@ -514,13 +552,14 @@ struct Index {
     this.role = 'grandma';
     this.filter = 'all';
     this.query = '';
-    this.selectedDay = 18;
+    this.selectedDay = new Date().getDate();
     this.justDoneId = '';
     this.litId = '';
     this.parentUnlocked = false;
     this.reduceTransparency = false;
     this.dark = false;
     this.formRepeat = 'none';
+    this.formDue = this.addDays(0);
     this.editId = '';
     this.formTitle = '';
     this.formRule = '';
@@ -540,7 +579,7 @@ struct Index {
       for (let i = 0; i < this.tasks.length; i++) {
         if (this.tasks[i].id === this.editId) {
           let old: Task = this.tasks[i];
-          this.tasks[i] = { id: old.id, by: old.by, title: this.formTitle, category: this.formCat, rule: rule, cents: this.formCents, required: this.formRequired, status: old.status, due: this.dayStr(this.formDue), repeat: this.formRepeat };
+          this.tasks[i] = { id: old.id, by: old.by, title: this.formTitle, category: this.formCat, rule: rule, cents: this.formCents, required: this.formRequired, status: old.status, due: this.formDue, repeat: this.formRepeat };
         }
       }
       this.tasks = this.tasks.slice();
@@ -555,7 +594,7 @@ struct Index {
       return;
     }
     let nid = 't' + String(Date.now());
-    let nt: Task = { id: nid, by: this.role, title: this.formTitle, category: this.formCat, rule: rule, cents: this.formCents, required: this.formRequired, status: 'open', due: this.dayStr(this.formDue), repeat: this.formRepeat };
+    let nt: Task = { id: nid, by: this.role, title: this.formTitle, category: this.formCat, rule: rule, cents: this.formCents, required: this.formRequired, status: 'open', due: this.formDue, repeat: this.formRepeat };
     this.tasks = this.tasks.concat([nt]);
     this.formTitle = '';
     this.formRule = '';
@@ -659,7 +698,8 @@ struct Index {
   trendDays(): string[] {
     let out: string[] = [];
     for (let i = 6; i >= 0; i--) {
-      let dt = new Date(2026, 11, 19 - i);
+      let now = new Date();
+      let dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
       let mm = dt.getMonth() + 1;
       let dd = dt.getDate();
       out.push(String(dt.getFullYear()) + '-' + (mm < 10 ? '0' : '') + String(mm) + '-' + (dd < 10 ? '0' : '') + String(dd));
@@ -1221,13 +1261,13 @@ struct Index {
 
       Text('截止日期').fontSize(13).fontColor('#8E97AD').margin({ top: 14 })
       Row({ space: 8 }) {
-        ForEach(this.duePresets(), (d: number) => {
-          Text(this.dayStr(d)).fontSize(13)
+        ForEach(this.duePresets(), (d: string) => {
+          Text(this.dueLabel(d)).fontSize(13)
             .fontColor(this.formDue === d ? '#2F6BE0' : this.tPri())
             .backgroundColor(this.formDue === d ? (this.dark ? '#20304A' : '#EAF1FF') : this.bgCard())
             .padding({ left: 12, right: 12, top: 9, bottom: 9 }).borderRadius(99)
             .onClick(() => { this.formDue = d; })
-        }, (d: number) => String(d))
+        }, (d: string) => d)
       }
       .width('100%').margin({ top: 8 })
 
@@ -1267,7 +1307,7 @@ struct Index {
   calendarView() {
     Column() {
       Text('日历').fontSize(30).fontWeight(FontWeight.Medium).fontColor(this.tPri()).margin({ top: 24 })
-      Text('2026 年 12 月 · 点日期看当天任务').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
+      Text(this.monthTitle() + ' · 点日期看当天任务').fontSize(13).fontColor('#8E97AD').margin({ top: 4 })
 
       Column() {
         Row() {
@@ -1298,14 +1338,14 @@ struct Index {
             .borderRadius(14)
             .backgroundColor(this.selectedDay === d ? '#2F6BE0' : '#00FFFFFF')
             .onClick(() => { if (d > 0) { this.selectedDay = d; this.saveStore(); } })
-          }, (d: number) => String(d))
+          }, (d: number, i: number) => String(i))
         }
         .width('100%')
       }
       .width('100%').padding(14).borderRadius(24).backgroundColor(this.bgCard()).margin({ top: 14 })
       .shadow({ radius: 22, color: this.shadowMain(), offsetY: 10 })
 
-      Text('12 月 ' + String(this.selectedDay) + ' 日').fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.tPri()).margin({ top: 18, bottom: 10 })
+      Text(this.monthShort() + ' ' + String(this.selectedDay) + ' 日').fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.tPri()).margin({ top: 18, bottom: 10 })
       if (this.dayTasks().length > 0) {
         ForEach(this.dayTasks(), (t: Task, i: number) => {
           this.dayCard(i)

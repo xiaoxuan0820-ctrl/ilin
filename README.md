@@ -65,6 +65,7 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v32 / iter28 | 任务排序：visible() 一步过滤 + sort —— 未完成(done=0)优先，再按 due 升序（逾期最靠前）；焦点卡变为最该处理的任务 |
 | v33 / iter29 | 架构：底部 dock 拆成独立 @Component `entry/src/main/ets/view/BottomDock.ets`（@Prop cur/role/glass/dark + onPick 回调）；Index.ets 删掉 navItem/bottomDock/navLabel/dockBg/dockBorder（1722→1688 行）；ForEach key 用 key+label，角色切换后「奖励/零花钱」文案能刷新 |
 | v34 / iter30 | 应用图标更新：换成「蓝底黄星+蓝勾」softstar 图标（1024×1024），替换 AppScope 与 entry 两处 app_icon.png（含 ability icon / startWindowIcon） |
+| v35 / iter30 | 日期动态化：新增 todayStr/addDays/monthTitle/monthShort/ymStr；日历改为当月自动排布（周一开头，offset 按 1 号星期算）+ 标题动态；isOverdue/todayOpenTotal 用今天；duePresets 改为 今天/明天/后天（dueLabel）+ formDue 改字符串日期；7 天趋势以今天为终点；exportBill 月份动态；defaultTasks 用 isoDay(±n) 相对日期 |
 
 ## 设计依据
 
