@@ -46,6 +46,23 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v13 / iter9 | Preferences 持久化（ilin_store）：任务/角色/选中日保存与恢复 |
 | v14 / iter10 | 发布任务页：名称/验收标准/分类/金额/截止日/需照片 Toggle → publishTask() 新建 open 任务并持久化；首页「＋ 发布」入口（仅成人） |
 | v15 / iter11 | 许愿表单（名称 + 目标金额 ¥5/¥10/¥20/¥50 → addWish()）+ 心愿写入 Preferences（wishes_json），重启保留 |
+| v16 / iter12 | 任务编辑/删除：详情页发布者本人可见「编辑 / 删除」；编辑复用发布表单预填（dueToDay/startEdit）、保存走 publishTask 的编辑分支；删除 removeTask() 并持久化 |
+| v17 / iter13 | 对账单导出：奖励统计页「导出对账单」→ exportBill() 拼文本（余额/已入账明细/待验收）→ pasteboard 系统剪贴板复制 + toast |
+| v18 / iter14 | 逾期标记：isOverdue()（due < 2026-12-18 且 open/active）；焦点卡「已逾期」、网格卡「逾期」红标、详情「已逾期，请尽快完成」；演示数据加 t7 洗自己的袜子(12-17)；首页底部留白 176→196 |
+| v19 / iter15 | 架构拆分：新增 `entry/src/main/ets/model/Types.ets`（Task/Wish/Member 接口 + moneyOf + defaultTasks/defaultWishes/defaultMembers 工厂）；Index.ets 改为 import 引用（1350 行）；删除未使用的 simplePage |
+| v20 / iter16 | 重置演示数据：家庭页新增「重置演示数据」行 → resetDemo() 恢复默认任务/心愿/角色/筛选/儿童锁并 saveStore + toast |
+| v21 / iter17 | 深色主题：@State dark + bgPage()/bgCard()/bgTrack()/tPri() 主题函数；状态柔色底 stateSoft 深色变体；批量替换 42 处文字/26 处卡片/胶囊/圆底等；家庭页「深色模式」Toggle，dark 持久化到 Preferences，resetDemo 复位 |
+| v22 / iter18 | 深色补丁：dockBg()/dockBorder()（玻璃 #F21A2233 / 实底 #161E2E 深色变体）；Divider 与筛选/表单边框深色；未选金额/心愿选项底色 bgCard() |
+| v23 / iter19 | 任务重复：Task.repeat?（none/daily/weekly）；发布表单「重复」选项；详情显示「重复：每天/每周 · 验收后自动生成下一期」；patchStatus 在 review→done 时自动生成下一期（due+1/+7 天，nextDue()）；默认数据 t2/t5 每天重复 |
+| v24 / iter20 | 心愿兑换扣款：Wish.redeemed?；earned()/redeemedTotal()/balance()=earned−redeemed；wishPct 已兑换固定 100；redeemWish(i) 检查攒够才可兑换（toast 未攒够）；心愿卡：已兑换绿标+删除线+绿条+「已兑换 · 已从余额扣除 ¥X」，「已达成」时出现「立即兑换」按钮；钱包 hero 文案加「累计 earned · 已兑换 redeemedTotal」 |
+| v25 / iter21 | （已上机验证）奖励统计页「近 7 天入账」柱状图：trendDays()/trendSum()/trendMax()/trendH()/trendTotal()/trendText()；卡片位于「金额分类」与「收支记录」之间，7 天柱（最高 60vp）+ 每日金额 + 日期；有入账蓝柱、无入账轨道灰条；标题右侧「合计 ¥X」 |
+| v26 / iter22 | （已上机验证）心愿兑换进收支记录：redeemedWishes() + redeemRow(i)（「心愿兑换 · 已从余额扣除」、右侧绿字「- ¥X」），追加在收支记录任务行之后；exportBill() 在「待验收」后加「—— 心愿兑换 ——」段（标题  -¥金额） |
+| v27 / iter23 | 心愿删除：removeWish(i)（已兑换的心愿不允许删除，toast「已兑换的心愿不能删除」）；wishCard 底部行改为 Row，未兑换的右侧加红色「删除」按钮（已兑换不显示） |
+| v28 / iter24 | 重复任务标记：featured 状态胶囊旁、成人网格卡顶部（需照片前）、孩子端圆环卡标题下 —— 对 repeat 非 none 的任务显示「每天 / 每周」小胶囊（蓝字浅蓝底，深色 #20304A） |
+| v29 / iter25 | 任务搜索：@State query；homeView 加搜索框（占位「搜索任务标题…」）；visible() 按标题关键词过滤（与筛选胶囊叠加）；emptyText 显示「没有找到匹配…」；cycleRole/resetDemo 清空 query |
+| v30 / iter26 | 细节打磨：任务清单数字徽章改用 visible().length（搜索/筛选后显示筛选结果数）；搜索框与「清除」按钮同行（query 非空时显示，点它 query=''） |
+| v31 / iter27 | 首页「心愿已达成」提醒条：readyWishTitle() 找第一个未兑换且 wishPct≥100 的心愿；绿色横幅（深色 #1D3A2D）显示「心愿已达成：xxx」+绿底白字「去兑换 →」，点击跳心愿页；兑换后自动消失 |
+| v32 / iter28 | 任务排序：visible() 一步过滤 + sort —— 未完成(done=0)优先，再按 due 升序（逾期最靠前）；焦点卡变为最该处理的任务 |
 
 ## 设计依据
 
