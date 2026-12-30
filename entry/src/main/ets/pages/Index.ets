@@ -3,7 +3,7 @@ import { vibrator } from '@kit.SensorServiceKit';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { Task, Wish, Member, moneyOf, defaultTasks, defaultWishes, defaultMembers } from '../model/Types';
+import { Task, Wish, Member, moneyOf, defaultTasks, defaultWishes, defaultMembers, PRIVACY_TEXT } from '../model/Types';
 import { BottomDock } from '../view/BottomDock';
 import { camera, cameraPicker } from '@kit.CameraKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -12,7 +12,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 @Entry
 @Component
 struct Index {
-  @State role: string = 'grandma';
+  @State role: string = 'parent';
   @State filter: string = 'all';
   @State view: string = 'home';
   @State currentId: string = '';
@@ -39,6 +39,12 @@ struct Index {
   @State wishTarget: number = 1000;
   private timerId: number = -1;
   @State wishes: Wish[] = defaultWishes();
+  @State membersList: Member[] = defaultMembers();
+  @State privacyAgreed: boolean = false;
+  @State showPrivacy: boolean = false;
+  @State editMemberKey: string = '';
+  @State editMemberName: string = '';
+  @State editMemberDesc: string = '';
 
   async takeProof(): Promise<void> {
     let uri: string = '';
@@ -128,6 +134,13 @@ struct Index {
         let warr = JSON.parse(wraw) as Wish[];
         if (warr.length > 0) { this.wishes = warr; }
       }
+      let mraw = await pref.get('members_json', '') as string;
+      if (mraw.length > 0) {
+        let marr = JSON.parse(mraw) as Member[];
+        if (marr.length > 0) { this.membersList = marr; }
+      }
+      let pa = await pref.get('privacy_agreed', false) as boolean;
+      this.privacyAgreed = pa;
     } catch (e) {
     }
   }
@@ -140,6 +153,8 @@ struct Index {
         pref.put('role', this.role);
         pref.put('selected_day', this.selectedDay);
         pref.put('wishes_json', JSON.stringify(this.wishes));
+        pref.put('members_json', JSON.stringify(this.membersList));
+        pref.put('privacy_agreed', this.privacyAgreed);
         pref.put('dark', this.dark);
         pref.flush();
       }).catch(() => {
@@ -166,15 +181,15 @@ struct Index {
   }
 
   roleName(r: string): string {
-    if (r === 'grandma') { return '奶奶'; }
-    if (r === 'parent') { return '妈妈'; }
-    return '小满';
+    for (let i = 0; i < this.membersList.length; i++) {
+      if (this.membersList[i].key === r) { return this.membersList[i].name; }
+    }
+    if (r === 'child') { return '孩子'; }
+    return '家长';
   }
 
   byName(b: string): string {
-    if (b === 'grandma') { return '奶奶'; }
-    if (b === 'parent') { return '妈妈'; }
-    return '小满';
+    return this.roleName(b);
   }
 
   stateText(s: string): string {
@@ -296,7 +311,7 @@ struct Index {
   permText(): string {
     if (this.role === 'child') { return '孩子 · 可领取 / 交凭证'; }
     if (this.role === 'grandma') { return '长辈 · 可发布 / 验收'; }
-    return '妈妈 · 可发布 / 验收';
+    return '家长 · 可发布 / 验收';
   }
 
   detailHint(): string {
@@ -609,29 +624,6 @@ struct Index {
     }
   }
 
-  resetDemo(): void {
-    this.tasks = defaultTasks();
-    this.wishes = defaultWishes();
-    this.role = 'grandma';
-    this.filter = 'all';
-    this.query = '';
-    this.selectedDay = new Date().getDate();
-    this.justDoneId = '';
-    this.litId = '';
-    this.parentUnlocked = false;
-    this.reduceTransparency = false;
-    this.dark = false;
-    this.formRepeat = 'none';
-    this.formDue = this.addDays(0);
-    this.editId = '';
-    this.formTitle = '';
-    this.formRule = '';
-    this.view = 'home';
-    this.haptic();
-    this.saveStore();
-    promptAction.showToast({ message: '已重置演示数据' });
-  }
-
   publishTask(): void {
     if (this.formTitle.length === 0) {
       promptAction.showToast({ message: '请先填写任务名称' });
@@ -851,7 +843,29 @@ struct Index {
   }
 
   members(): Member[] {
-    return defaultMembers();
+    return this.membersList;
+  }
+
+  startEditMember(m: Member): void {
+    this.editMemberKey = m.key;
+    this.editMemberName = m.name;
+    this.editMemberDesc = m.desc;
+  }
+
+  saveEditMember(): void {
+    let nm = this.editMemberName.trim();
+    if (nm.length === 0) { promptAction.showToast({ message: '称呼不能为空' }); return; }
+    let ds = this.editMemberDesc.trim();
+    for (let i = 0; i < this.membersList.length; i++) {
+      if (this.membersList[i].key === this.editMemberKey) {
+        let old: Member = this.membersList[i];
+        this.membersList[i] = { key: old.key, name: nm, desc: ds.length > 0 ? ds : old.desc, initial: nm.substring(0, 1) };
+      }
+    }
+    this.membersList = this.membersList.slice();
+    this.editMemberKey = '';
+    this.saveStore();
+    promptAction.showToast({ message: '已保存' });
   }
 
   @Builder
@@ -860,7 +874,7 @@ struct Index {
       Column() {
         Text(this.role === 'child' ? 'iLin · 星际探险' : 'iLin · 家庭任务')
           .fontSize(11).fontWeight(FontWeight.Bold).letterSpacing(1.5).fontColor('#98A1B8')
-        Text(this.role === 'child' ? '你好，小满 👋' : '你好，' + this.roleName(this.role) + ' 👋')
+        Text('你好，' + this.roleName(this.role) + ' 👋')
           .fontSize(30).fontWeight(this.role === 'child' ? FontWeight.Bold : FontWeight.Medium).fontColor(this.tPri()).margin({ top: 4 })
         Text(this.permText()).fontSize(10).fontWeight(FontWeight.Medium)
           .fontColor(this.role === 'child' ? '#2F6BE0' : '#2FA36B')
@@ -880,7 +894,7 @@ struct Index {
         .onClick(() => { this.view = 'wishes'; })
 
         Button() {
-          Text(this.role === 'child' ? '满' : this.roleName(this.role).substring(0, 1))
+          Text(this.roleName(this.role).substring(0, 1))
             .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#3158C8')
         }
         .width(44).height(44).borderRadius(22).backgroundColor(this.dark ? '#2A3B5C' : '#DFE8FF')
@@ -1103,8 +1117,8 @@ struct Index {
   emptyText(): string {
     if (this.query.trim().length > 0) { return '没有找到匹配「' + this.query.trim() + '」的任务。'; }
     if (this.scoped().length === 0) {
-      if (this.role === 'parent') { return '妈妈还没有发布任务。'; }
-      return '还没有任务。';
+      if (this.role === 'child') { return '还没有可以领取的任务。'; }
+      return '还没有任务。点右上角「＋ 发布」创建第一条家庭任务吧。';
     }
     return '这个状态下还没有任务。';
   }
@@ -1191,7 +1205,7 @@ struct Index {
         .width('100%').padding(24).borderRadius(24).backgroundColor(this.bgCard())
       }
 
-      Text('点右上角头像可切换角色（本机演示，不连接支付）').fontSize(11).fontColor('#9AA3B8').margin({ top: 18 })
+      Text('点右上角头像可切换角色').fontSize(11).fontColor('#9AA3B8').margin({ top: 18 })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1652,18 +1666,22 @@ struct Index {
             Text(m.desc).fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
           }
           .alignItems(HorizontalAlign.Start).margin({ left: 12 }).layoutWeight(1)
+          Text('编辑').fontSize(12).fontColor('#2F6BE0')
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+            .backgroundColor(this.dark ? '#20304A' : '#EAF1FF')
+            .onClick(() => { this.startEditMember(m); })
           if (this.role === m.key) {
-            Text('当前身份').fontSize(11).fontColor('#2F6BE0').backgroundColor(this.dark ? '#20304A' : '#EAF1FF')
-              .padding({ left: 8, right: 8, top: 4, bottom: 4 }).borderRadius(99)
+            Text('当前身份').fontSize(11).fontColor('#2F6BE0')
+              .padding({ left: 8, right: 4, top: 4, bottom: 4 }).margin({ left: 6 })
           } else {
-            Text('切换').fontSize(11).fontColor('#8E97AD')
+            Text('切换').fontSize(11).fontColor('#8E97AD').padding({ left: 8, right: 4, top: 4, bottom: 4 }).margin({ left: 6 })
+              .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; this.saveStore(); })
           }
         }
         .width('100%').padding(14).borderRadius(20).backgroundColor(this.bgCard()).margin({ top: 10 })
         .alignItems(VerticalAlign.Center)
         .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
-        .onClick(() => { this.role = m.key; this.filter = 'all'; this.view = 'home'; this.saveStore(); })
-      }, (m: Member) => m.key)
+      }, (m: Member) => m.key + '_' + m.name + '_' + m.desc)
 
       Row() {
         Column() {
@@ -1736,18 +1754,79 @@ struct Index {
 
       Row() {
         Column() {
-          Text('重置演示数据').fontSize(14).fontColor(this.tPri())
-          Text('恢复 7 条任务 + 3 个心愿 + 默认角色').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
+          Text('隐私政策').fontSize(14).fontColor(this.tPri())
+          Text('查看 iLin 如何保护你和家人的信息').fontSize(11).fontColor('#8E97AD').margin({ top: 2 })
         }
         .alignItems(HorizontalAlign.Start).layoutWeight(1)
-        Text('↺').fontSize(18).fontColor('#8E97AD')
+        Text('›').fontSize(18).fontColor('#8E97AD')
       }
       .width('100%').padding(14).borderRadius(20).backgroundColor(this.bgCard()).margin({ top: 12 })
       .alignItems(VerticalAlign.Center)
       .shadow({ radius: 18, color: this.shadowMain(), offsetY: 8 })
-      .onClick(() => { this.resetDemo(); })
+      .onClick(() => { this.showPrivacy = true; })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  editMemberDialog() {
+    Column() {
+      Column() {
+        Text('编辑成员').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.tPri()).width('100%')
+        Text('称呼').fontSize(12).fontColor('#8E97AD').margin({ top: 14, bottom: 6 }).width('100%')
+        TextInput({ text: this.editMemberName, placeholder: '例如：妈妈、外婆、小明' })
+          .height(44).borderRadius(12).onChange((v: string) => { this.editMemberName = v; })
+        Text('身份说明').fontSize(12).fontColor('#8E97AD').margin({ top: 12, bottom: 6 }).width('100%')
+        TextInput({ text: this.editMemberDesc, placeholder: '例如：发布 · 验收' })
+          .height(44).borderRadius(12).onChange((v: string) => { this.editMemberDesc = v; })
+        Row() {
+          Button('取消').onClick(() => { this.editMemberKey = ''; })
+            .backgroundColor(this.dark ? '#2A3B5C' : '#EAF1FF').fontColor('#2F6BE0').layoutWeight(1)
+          Button('保存').onClick(() => { this.saveEditMember(); })
+            .backgroundColor('#2F6BE0').fontColor('#FFFFFF').layoutWeight(1).margin({ left: 12 })
+        }
+        .width('100%').margin({ top: 18 })
+      }
+      .width('88%').padding(20).borderRadius(24).backgroundColor(this.bgCard()).alignItems(HorizontalAlign.Start)
+    }
+    .width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
+    .backgroundColor('#73000000')
+  }
+
+  @Builder
+  privacyDialog() {
+    Column() {
+      Column() {
+        Text('隐私政策').fontSize(20).fontWeight(FontWeight.Medium).fontColor(this.tPri()).width('100%')
+        Scroll() {
+          Text(PRIVACY_TEXT).fontSize(13).lineHeight(21).fontColor(this.tPri()).width('100%')
+        }
+        .width('100%').height(320).margin({ top: 12 }).scrollBar(BarState.Off)
+        if (!this.privacyAgreed) {
+          Text('请阅读并同意以上隐私政策后继续使用 iLin').fontSize(11).fontColor('#8E97AD').margin({ top: 10 }).width('100%')
+          Row() {
+            Button('不同意').onClick(() => {
+              let ctx = getContext(this) as common.UIAbilityContext;
+              ctx.terminateSelf();
+            })
+              .backgroundColor(this.dark ? '#2A3B5C' : '#EAF1FF').fontColor('#2F6BE0').layoutWeight(1)
+            Button('同意并继续').onClick(() => {
+              this.privacyAgreed = true;
+              this.showPrivacy = false;
+              this.saveStore();
+            })
+              .backgroundColor('#2F6BE0').fontColor('#FFFFFF').layoutWeight(1).margin({ left: 12 })
+          }
+          .width('100%').margin({ top: 14 })
+        } else {
+          Button('关闭').onClick(() => { this.showPrivacy = false; })
+            .backgroundColor('#2F6BE0').fontColor('#FFFFFF').width('100%').margin({ top: 14 })
+        }
+      }
+      .width('90%').padding(20).borderRadius(24).backgroundColor(this.bgCard()).alignItems(HorizontalAlign.Start)
+    }
+    .width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
+    .backgroundColor('#73000000')
   }
 
   build() {
@@ -1785,6 +1864,8 @@ struct Index {
           if (k === 'wallet') { this.startRoll(); }
         }
       })
+      if (this.editMemberKey !== '') { this.editMemberDialog() }
+      if (!this.privacyAgreed || this.showPrivacy) { this.privacyDialog() }
     }
     .width('100%').height('100%').backgroundColor(this.bgPage())
   }
