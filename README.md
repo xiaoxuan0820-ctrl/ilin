@@ -68,6 +68,7 @@ hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-dae
 | v35 / iter30 | 日期动态化：新增 todayStr/addDays/monthTitle/monthShort/ymStr；日历改为当月自动排布（周一开头，offset 按 1 号星期算）+ 标题动态；isOverdue/todayOpenTotal 用今天；duePresets 改为 今天/明天/后天（dueLabel）+ formDue 改字符串日期；7 天趋势以今天为终点；exportBill 月份动态；defaultTasks 用 isoDay(±n) 相对日期 |
 | v36 / iter31 | 真拍照提交凭证：`takeProof()` 先调 @kit.CameraKit cameraPicker 拍照（失败/取消则回退 @kit.MediaLibraryKit PhotoViewPicker 选图）；`copyToSandbox()` 用 CoreFileKit fileIo 复制到 `filesDir/proof_<ts>.jpg`；`setProof()` 写 Task.proof 并 active→review；详情页显示凭证照片（Image）。取消不提交（toast「未选择照片，凭证未提交」） |
 | v37 / iter32 | 发布签名（上架用）：AGC 申请 iLin 发布证书 `ilin-release`（EC P-256，2026-12-29~2029-12-29）与发布 Profile `ilin-release-profile`（app_gallery / bundle com.su.ilin）；沙箱 keytool 生成发布密钥库 `ilin-release.p12`；`hvigorw assembleApp -p buildMode=release` → `ilin-default-unsigned.app`（281344 B）；`hap-sign-tool sign-app` 用发布证书/Profile 签出 `ilin-release-signed.app`（296062 B，sha256 64053e46…）；`verify-app` 输出 Verify success（证书链 Certificate #1 = Release，有效期至 2029-12-29）|
+| v38 / iter33 | 上架整改（审核驳回 4 项处理 3 项）：① 首次启动隐私政策弹窗（`privacyAgreed` 存 preferences，同意后进入；不同意 terminateSelf；家庭页可再查看）；② 去掉预置演示数据（defaultTasks/defaultWishes 返回空，成员改通用称呼 长辈/家长/孩子，删 resetDemo 与「重置演示数据」入口，空态引导「＋ 发布」）；③ 家庭成员可编辑（编辑弹窗改称呼/身份说明 → `membersList` 持久化，home 称呼动态读取）；④ 版本 1.0.1（1000001）；release 签名为 ilin-release-signed-1.0.1.app（300808 B，verify 通过）|
 
 ## 设计依据
 
